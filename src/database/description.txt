@@ -1,0 +1,10 @@
+cara run seed untuk mengisi db :
+python seed.py
+
+cara run db :
+sqlite3 komplenin.db
+.header on --> supaya nama kolom terlihat
+.mode column --> supaya allign
+
+notes :
+- waktu commit, directory images maupun komplenin.db tidak usah disertakan (delete dulu)
