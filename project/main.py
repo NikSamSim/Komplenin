@@ -1,14 +1,21 @@
-import flet as ft # mpor library flet
-from views.issue_report_list_view import IssueReportListView # impor komponen
+import flet as ft
+from theme import *
+from views.components.sidebar import Sidebar
 from views.beranda_view import BerandaView
-from flet import Icons
-from theme import  PRIMARY, NEUTRALS,SECONDARY, BASE, SUCCESS, WARNING, ERROR, FONT_FAMILY, FONT_SIZE, FONT_WEIGHT, TEXT_STYLE, RADIUS, SPACING, SHADOWS
-
 
 def main(page: ft.Page):
-    page.title = "Komplenin" # judul window
-    page.add(IssueReportListView(page)) # membuat tampilan IssueReportListView, lalu tempel ke halaman utama
+    page.title = "Komplenin"
     page.bgcolor = BASE["white"]
-    page.add(BerandaView(page))
+    page.padding = PADDING["md"];   
 
-ft.app(target=main, view=ft.AppView.FLET_APP) # menjalankan aplikasi Flet
+    page.add(
+        ft.Row(
+            expand=True,
+            controls=[
+                Sidebar(selected="beranda"),
+                ft.Container(expand=True, content=BerandaView(page))
+            ]
+        )
+    )
+
+ft.app(target=main)

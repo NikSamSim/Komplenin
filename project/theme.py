@@ -91,50 +91,118 @@ FONT_WEIGHT = {
     "regular": ft.FontWeight.W_400,
     "medium": ft.FontWeight.W_500,
     "semibold": ft.FontWeight.W_600,
-    "bold": ft.FontWeight.W_700,
 }
 
 FONT_SIZE = {
     "xxs": 10,
     "xs": 12,
-    "s": 15,
+    "s": 16,
     "m": 18,
     "l": 20,
-    "xl": 25,
-    "xxl": 50,
+    "xl": 36,
+    "xxl": 48,
 }
 
 # === TEXT STYLES === #
 TEXT_STYLE = {
-    "heading_l": ft.TextStyle(
-        size=FONT_SIZE["xl"],
-        weight=FONT_WEIGHT["bold"],
-        font_family=FONT_FAMILY,
-        color=NEUTRALS[900],
+    # TITLE
+    "t1": ft.TextStyle(
+        size=48,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_700
     ),
-    "heading_m": ft.TextStyle(
-        size=FONT_SIZE["l"],
-        weight=FONT_WEIGHT["semibold"],
-        font_family=FONT_FAMILY,
-        color=NEUTRALS[900],
+    "t2": ft.TextStyle(
+        size=36,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_700
     ),
-    "heading_s": ft.TextStyle(
-        size=FONT_SIZE["m"],
-        weight=FONT_WEIGHT["medium"],
-        font_family=FONT_FAMILY,
-        color=NEUTRALS[900],
+    "t3": ft.TextStyle(
+        size=24,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_600
     ),
-    "body": ft.TextStyle(
-        size=FONT_SIZE["s"],
-        weight=FONT_WEIGHT["regular"],
-        font_family=FONT_FAMILY,
-        color=NEUTRALS[700],
+    "t4": ft.TextStyle(
+        size=20,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_600
     ),
-    "caption": ft.TextStyle(
-        size=FONT_SIZE["xs"],
-        weight=FONT_WEIGHT["regular"],
-        font_family=FONT_FAMILY,
-        color=NEUTRALS[500],
+    "t5": ft.TextStyle(
+        size=18,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_500
+    ),
+    "t6": ft.TextStyle(
+        size=15,
+        height=20/15,    
+        font_family="Poppins",
+        weight=ft.FontWeight.W_500
+    ),
+
+    # PARAGRAPH
+    "p1": ft.TextStyle(
+        size=18,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_400,
+        letter_spacing="sm"
+    ),
+    "p2": ft.TextStyle(
+        size=16,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_400,
+        letter_spacing="sm"
+    ),
+    "p3": ft.TextStyle(
+        size=14,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_400,
+        letter_spacing="sm"
+    ),
+    "p4": ft.TextStyle(
+        size=12,
+        height=1.0,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_400,
+        letter_spacing="sm"
+    ),
+
+    # BUTTON
+    "btn_lg": ft.TextStyle(
+        size=20,
+        height=24/20,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_600
+    ),
+    "btn_normal": ft.TextStyle(
+        size=18,
+        height=20/18,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_600
+    ),
+    "btn_md": ft.TextStyle(
+        size=16,
+        height=18/16,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_600
+    ),
+    "btn_sm": ft.TextStyle(
+        size=12,
+        height=15/12,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_500
+    ),
+    "btn_xs": ft.TextStyle(
+        size=10,
+        height=13/10,
+        font_family="Poppins",
+        weight=ft.FontWeight.W_500
     ),
 }
 
@@ -160,13 +228,24 @@ SHADOWS = {
     ),
 }
 
-# === RADIUS AND SPACING === #
+# === PADDING === #
+PADDING = {
+    "xs": 4,    
+    "sm": 8,    
+    "md": 12,    
+    "lg": 16,    
+    "xl": 20,   
+    "xxl": 24,   
+}
+
+# === RADIUS === #
 RADIUS = {
     "sm": 6,
     "md": 12,
     "lg": 20,
 }
 
+# === SPACING === #
 SPACING = {
     "sm": 8,
     "md": 16,
