@@ -110,66 +110,66 @@ TEXT_STYLE = {
         size=48,
         height=1.0,
         font_family="Poppins",
-        weight=ft.FontWeight.W_700
+        weight=FONT_WEIGHT["semibold"]
     ),
     "t2": ft.TextStyle(
         size=36,
         height=1.0,
         font_family="Poppins",
-        weight=ft.FontWeight.W_700
+        weight=FONT_WEIGHT["semibold"]
     ),
     "t3": ft.TextStyle(
         size=24,
         height=1.0,
         font_family="Poppins",
-        weight=ft.FontWeight.W_600
+        weight=FONT_WEIGHT["semibold"]
     ),
     "t4": ft.TextStyle(
         size=20,
         height=1.0,
         font_family="Poppins",
-        weight=ft.FontWeight.W_600
+        weight=FONT_WEIGHT["semibold"]
     ),
     "t5": ft.TextStyle(
         size=18,
         height=1.0,
         font_family="Poppins",
-        weight=ft.FontWeight.W_500
+        weight=FONT_WEIGHT["semibold"]
     ),
     "t6": ft.TextStyle(
-        size=15,
+        size=16,
         height=20/15,    
         font_family="Poppins",
-        weight=ft.FontWeight.W_500
+        weight=FONT_WEIGHT["semibold"]
     ),
 
     # PARAGRAPH
     "p1": ft.TextStyle(
         size=18,
-        height=1.0,
+        height=1.5,
         font_family="Poppins",
-        weight=ft.FontWeight.W_400,
+        weight=FONT_WEIGHT["regular"],
         letter_spacing="sm"
     ),
     "p2": ft.TextStyle(
         size=16,
-        height=1.0,
+        height=1.5,
         font_family="Poppins",
-        weight=ft.FontWeight.W_400,
+        weight=FONT_WEIGHT["regular"],
         letter_spacing="sm"
     ),
     "p3": ft.TextStyle(
         size=14,
-        height=1.0,
+        height=1.5,
         font_family="Poppins",
-        weight=ft.FontWeight.W_400,
+        weight=FONT_WEIGHT["regular"],
         letter_spacing="sm"
     ),
     "p4": ft.TextStyle(
         size=12,
-        height=1.0,
+        height=1.5,
         font_family="Poppins",
-        weight=ft.FontWeight.W_400,
+        weight=FONT_WEIGHT["regular"],
         letter_spacing="sm"
     ),
 
@@ -178,31 +178,31 @@ TEXT_STYLE = {
         size=20,
         height=24/20,
         font_family="Poppins",
-        weight=ft.FontWeight.W_600
+        weight=FONT_WEIGHT["medium"]
     ),
     "btn_normal": ft.TextStyle(
         size=18,
         height=20/18,
         font_family="Poppins",
-        weight=ft.FontWeight.W_600
+        weight=FONT_WEIGHT["medium"]
     ),
     "btn_md": ft.TextStyle(
         size=16,
         height=18/16,
         font_family="Poppins",
-        weight=ft.FontWeight.W_600
+        weight=FONT_WEIGHT["medium"]
     ),
     "btn_sm": ft.TextStyle(
         size=12,
         height=15/12,
         font_family="Poppins",
-        weight=ft.FontWeight.W_500
+        weight=FONT_WEIGHT["medium"]
     ),
     "btn_xs": ft.TextStyle(
         size=10,
         height=13/10,
         font_family="Poppins",
-        weight=ft.FontWeight.W_500
+        weight=FONT_WEIGHT["medium"]
     ),
 }
 

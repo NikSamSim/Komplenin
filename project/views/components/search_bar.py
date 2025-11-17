@@ -9,11 +9,17 @@ def SearchBar():
     search_field = UniversalInputField(
         placeholder="Cari laporan",
         width=None,
-        icon=ft.Icons.SEARCH,
+        icon=IconButton(
+            icon=ft.Icons.SEARCH_ROUNDED,
+            size=20,
+            disabled=False,
+            on_click=lambda e: print("search clicked!")
+        ),
         icon_position="right",
         filled=True,
         stroke=False,
     )
+
 
     # SORT BUTTON
     sort_btn = IconButton(

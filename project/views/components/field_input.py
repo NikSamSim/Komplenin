@@ -38,10 +38,19 @@ class UniversalInputField(ft.Container):
         # ICON CONTROL
         self.icon_control = None
         if icon:
-            self.icon_control = ft.Container(
-                content=ft.Icon(icon, size=20, color=NEUTRALS[500]),
-                padding=ft.padding.only(left=20, right=20),
-            )
+            if isinstance(icon, ft.Control):
+                self.icon_control = ft.Container(
+                    content=icon,
+                    alignment=ft.alignment.center,
+                    padding=ft.padding.only(left=12, right=12)
+                )
+
+            else:
+                self.icon_control = ft.Container(
+                    content=ft.Icon(icon, size=20, color=NEUTRALS[500]),
+                    alignment=ft.alignment.center,
+                    padding=ft.padding.only(left=12, right=12)
+                )
 
         # TEXT FIELD
         self.text_field = ft.TextField(

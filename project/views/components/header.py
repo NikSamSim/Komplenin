@@ -26,7 +26,7 @@ def HeaderWithSearch(profile_src=""):
                 ),
             ),
 
-            # ================= FILTER + SORT =================
+            # FILTER + SORT 
             ft.Row(
                 spacing=10,
                 controls=[
@@ -35,7 +35,7 @@ def HeaderWithSearch(profile_src=""):
                 ],
             ),
 
-            # ================= DIVIDER =================
+            # DIVIDER
             ft.Container(
                 width=1,
                 height=36,
@@ -47,16 +47,12 @@ def HeaderWithSearch(profile_src=""):
         ],
     )
 
-
-# ======================================================
 #  HEADER DESAIN 2
 #  PROFILE ONLY, RIGHT-ALIGNED
-# ======================================================
-
 def HeaderProfileOnly(profile_src=""):
     return ft.Row(
         expand=True,
-        alignment=ft.MainAxisAlignment.END,  # rata kanan
+        alignment=ft.MainAxisAlignment.END, 
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         controls=[
             ProfileButton(image_src=profile_src),

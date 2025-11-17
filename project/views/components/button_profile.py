@@ -3,7 +3,6 @@ from theme import NEUTRALS, SECONDARY, SHADOWS
 
 
 class ProfileButton(ft.Container):
-
     def __init__(self, image_src=None, disabled=False, active=False, on_click=None):
         super().__init__()
 
