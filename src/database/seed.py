@@ -7,7 +7,7 @@ from pathlib import Path
 from faker import Faker
 from faker.providers import BaseProvider
 import faker_edu
-
+import uuid
 # Path
 profile_pictures_images_dir = Path("../database/images/profile_pictures/")
 issue_reports_images_dir = Path("../database/images/issue_reports/")
@@ -57,7 +57,7 @@ for i in range (1, 31):
     if has_profile_picture:
             image = Image.new(mode = "RGB", size = (200, 200),
                         color = (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)))
-            # image format : <issue_report_id>.jpg
+            # image format : <user_id>.jpg
             # Make sure the directory exists
             if not os.path.exists(profile_pictures_images_dir):
                 os.makedirs(profile_pictures_images_dir)
@@ -104,14 +104,14 @@ for i in range (30):
     image = Image.new(mode = "RGB", size = (200, 200),
                         color = (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)))
     
-    # image format : <issue_report_id>_<upload_time>.jpg
+    # image format : <uuid>_<upload_time>.jpg
     upload_time = fake.date_time_between(start_date= "-2y", end_date= "now")
     
     # Make sure the directory exists
     if not os.path.exists(issue_reports_images_dir):
         os.makedirs(issue_reports_images_dir)
 
-    image_filename = f"{i + 1}_{upload_time.strftime("%Y%m%d_%H%M%S")}.jpg"
+    image_filename = f"{uuid.uuid4()}_{upload_time.strftime("%Y%m%d_%H%M%S")}.jpg"
     image_path = issue_reports_images_dir / image_filename
     image.save(image_path)
 
