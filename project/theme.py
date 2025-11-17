@@ -216,7 +216,7 @@ SHADOWS = {
     ),
     "elevation_2": ft.BoxShadow(
         spread_radius=0,
-        blur_radius=6,
+        blur_radius=3,
         color=ft.Colors.with_opacity(0.12, BASE["black"]),
         offset=ft.Offset(0, 4),
     ),

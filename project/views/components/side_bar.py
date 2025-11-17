@@ -61,17 +61,17 @@ def Sidebar(selected="beranda"):
     # --- SIDEBAR UTAMA ---
     return ft.Container(
         width=240,
-        padding=SPACING["md"],
+        padding=PADDING["xl"],
         bgcolor=PRIMARY[500],
         border_radius=RADIUS["lg"],
         content=ft.Column(
-            spacing=24,
+            spacing=20,
             controls=[
 
                 # LOGO
                 ft.Container(
                     alignment=ft.alignment.center,
-                    padding=ft.padding.only(bottom=10),
+                    padding=ft.padding.only(bottom=8, top=8),
                     content=ft.Image(
                         src="assets/logo/logo-white.png",
                         width=160,
@@ -82,7 +82,7 @@ def Sidebar(selected="beranda"):
 
                 # MENU
                 ft.Column(
-                    spacing=8,
+                    spacing=4,
                     controls=[
                         menu_item(Icons.HOME, "Beranda", "beranda"),
                         menu_item(Icons.UPLOAD, "Laporkan", "laporkan"),
@@ -90,7 +90,7 @@ def Sidebar(selected="beranda"):
                     ],
                 ),
 
-                ft.Container(expand=True),  # supaya menu tetap di atas
+                ft.Container(expand=True),
             ],
         ),
     )
