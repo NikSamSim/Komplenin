@@ -2,3 +2,4 @@ ke directory db
 python seed.py
 
 balik lagi ke sini trs run aja :V (semoga membantu hehehehe)
+python main.py
