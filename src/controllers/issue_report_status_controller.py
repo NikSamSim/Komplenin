@@ -3,7 +3,19 @@ from models.entities.issue_report_status import IssueReportStatus
 from models.entities.issue_report import IssueReport
 
 class IssueReportStatusController():
-    def create_issue_report_status(issue_report : IssueReport, status : str, note : str):
+
+    def create_initial_status(issue_report : IssueReport):
+        """
+        default ketika issue report pertama kali dibuat
+        TODO:
+        1. buat object issue report status
+        2. create ke database
+
+        NOTES:
+        default status : "diterima"
+        """
+
+    def create_issue_report_status(issue_report : IssueReport, status : str):
         """
         Membuat create issue_report_status
         TODO:

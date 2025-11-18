@@ -5,11 +5,19 @@ import uuid
 
 
 class IssueReportController:
-    # Notes : kalo memang ada yang perlu dipisahin lagi fungsinya, silahkan
+
+    def issue_report_category_options():
+        """
+        Mengembalikan pilihan category yang dapat dipilih oleh user
+        TODO:
+        1. return ini
+        return ['fasilitas umum', 'lingkungan', 'lalu lintas',
+                'transportasi', 'administrasi', 'lainnya']
+        """
+
     def create_issue_report(title : str, category : str, description : str, location : str, selected_file):
         """
         Memproses pembuatan issue report
-
         TODO:
         1. Validasi role yang boleh pakai ini (pakai authorization controller)
         2. validasi title, category, description, location
@@ -22,6 +30,7 @@ class IssueReportController:
             format               : <uuid>_<upload_time>.jpg
             contoh waktu seeding : image_filename = f"{uuid.uuid4()}_{upload_time.strftime("%Y%m%d_%H%M%S")}.jpg"
         7. create issue report di database
+        8. panggil juga create_initial_status di issue_report_status_controller
         
         """
 
@@ -49,7 +58,7 @@ class IssueReportController:
         hati-hati kalo imagenya berubah, perlu divalidasi juga :)
         """
     
-    def delete(issue_report_id : int):
+    def delete_issue_report(issue_report_id : int):
         """
         Menghapus laporan
 
@@ -69,7 +78,7 @@ class IssueReportController:
         2. cari di database dengan parameter issue_report_id dan juga id dari current_user
         """
     
-    def get_all_issue_reports() -> list[IssueReport] | None:
+    def get_all_issue_reports() -> list[IssueReport]:
         """
         Mengambil semua issue report
         TODO:
@@ -77,26 +86,29 @@ class IssueReportController:
         2. cari di database dengan parameter current_user id
         """
 
-    def get_all_uploaded_issue_reports_by_current_user() -> list[IssueReport] | None:
+    def get_all_uploaded_issue_reports_by_current_user() -> list[IssueReport]:
         """
         Mengambil semua issue report yang pernah di-upload user bersangkutan
         TODO:
-        1. ambil current user pakai session
-        2. cari di database dengan parameter current_user id
+        1. validasi role yang boleh pakai ini
+        2. Ngambil current user dari session
+        3. cari di database dengan parameter current_user id
         """
 
-    def get_all_support_voted_issue_reports_by_current_user() -> list[IssueReport] | None:
+    def get_all_support_voted_issue_reports_by_current_user() -> list[IssueReport]:
         """
         Mengambil semua issue report yang pernah di-support vote user bersangkutan
         TODO:
-        1. ambil current user pakai session
-        2. cari di database dengan parameter current_user id
+        1. validasi role yang boleh pakai ini
+        2. Ngambil current user dari session
+        3. cari di database dengan parameter current_user id
         """
 
-    def get_all_solution_voted_by_current_user() -> list[IssueReport] | None:
+    def get_all_solution_voted_by_current_user() -> list[IssueReport]:
         """
         Mengambil semua issue report yang pernah di-solution vote user bersangkutan
         TODO:
-        1. ambil current user pakai session
-        2. cari di database dengan parameter current_user id
+        1. validasi role yang boleh pakai ini
+        2. Ngambil current user dari session
+        3. cari di database dengan parameter current_user id
         """

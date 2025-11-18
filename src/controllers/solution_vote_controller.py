@@ -1,37 +1,41 @@
-from models.dao.support_vote_dao import SupportVoteDao
-from models.entities.support_vote import SupportVote
+from models.dao.solution_vote_dao import SolutionVoteDao
+from models.entities.solution_vote import SolutionVote
 from models.entities.issue_report import IssueReport
+
 from session_controller import SessionController
 from authorization_controller import AuthorizationController
 
 class SolutionVoteController:
-    def create_solution_vote(issue_report : IssueReport):
+    def solution_vote_toggle(issue_report : IssueReport, clicked_vote_type : int) -> IssueReport:
         """
-        Memberikan solution vote
+        Mengatur proses pemberian ataupun pembatalan solution vote
 
         TODO:
-        1. Validasi role yang boleh pakai ini (pakai authorization controller)
-        2. Ambil current user dari session
-        3. Buat object supportvote, set current_user_id sama issue_report_id
-        4. create di database
-        """
-    def update_solution_vote(issue_report : IssueReport):
-        """
-        Mengupdate solution vote
+        1. Validasi laporannya udah open buat di-vote atau engga, pake yang ada di issue_report
+        2. Validasi role yang boleh pakai (pakai AuthorizationController), hanya citizen
+        3. Cek attribut
+            "current_user_solution_vote_type"
+                1 -> lagi vote "up_vote"
+                -1 -> lagi vote "down_vote"
+                selain itu, artinya lagi tidak ngevote keduanya
 
-        TODO:
-        1. validasi role yang mau ngelakuin ini
-        2. cek vote solusi saat ini
-        3. ambil current user dari session
-        4. ubah votenya
-        """
-    def delete_solution_vote (issue_report_id : IssueReport):
-        """
-        Menghapus solution vote
+            Di lain sisi, berdasarkan button yang ditekan pengguna
+            clicked_vote_type 1 -> up_vote
+            clicked_vote_type -1 -> down_vote
 
-        TODO:
-        1. validasi role yang boleh pakai ini
-        2. Cek dia udh pernah vote atau engga
-        3. Ambil current user dari session
-        4. delete di database parameternya ambil user id dari poin 2 dan issue_report_id
+            Notes : berbeda dengan support_vote yang button-nya cuma 1, karena ini ada 
+            2 button, jangan lupa bandingkan antara kondisi terakhir sebelum pengguna click salah
+            satu button (up vote maupun down vote) dan button yang di click
+        4. Ambil current user dari session (pakai SessionController)
+        5. proses ke database sesuai dengan poin 2
+        6. update issue_report yang jadi parameter fungsi ini
+            solution_up_vote_count
+            solution_down_vote_count
+            current_user_solution_vote_type
+            perlu disesuaikan dengan kondisi terakhir
+        7. return kembali issue_report ke pemanggil
+
+        NOTES:
+        Di database, vote_type = 1 merepresentasikan user up vote solution,
+        sedangkan vote_type = -1 merepresentasikan user down vote solution.
         """
