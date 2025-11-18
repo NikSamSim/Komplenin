@@ -60,3 +60,26 @@ class Comment(BaseEntity):
 
     def get_sender_profile_picture(self):
         return self.__sender_profile_picture
+    
+    # setter
+    def set_user_id(self, user_id: int):
+        self.__user_id = user_id
+
+    def set_issue_report_id(self, issue_report_id: int):
+        self.__issue_report_id = issue_report_id
+
+    def set_upload_time(self, upload_time):
+        if isinstance(upload_time, datetime):
+            upload_time = upload_time.isoformat()
+        self.__upload_time = upload_time
+
+    def set_content(self, content: str):
+        if not content or content.strip() == "":
+            raise ValueError("Comment content cannot be empty")
+        self.__content = content
+
+    def set_sender_name(self, name: str):
+        self.__sender_name = name
+
+    def set_sender_profile_picture(self, url: str):
+        self.__sender_profile_picture = url
