@@ -93,6 +93,37 @@ class User(BaseEntity):
     def get_is_registered(self):
         return self.__is_registered
     
+    # setters
+    def set_id(self, id):
+        self.__id = id
+
+    def set_national_id(self, national_id):
+        self.__national_id = national_id
+
+    def set_government_id(self, government_id):
+        self.__government_id = government_id
+
+    def set_mother_name(self, mother_name):
+        self.__mother_name = mother_name
+
+    def set_family_card_id(self, family_card_id):
+        self.__family_card_id = family_card_id
+
+    def set_name(self, name):
+        self.__name = name
+
+    def set_password(self, password):
+        self.__password = password
+
+    def set_role(self, role):
+        self.__role = role
+
+    def set_image_path(self, image_path):
+        self.__image_path = image_path
+
+    def set_is_registered(self, is_registered):
+        self.__is_registered = is_registered
+    
 
     
 
