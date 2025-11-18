@@ -182,7 +182,6 @@ for i in range (len(issue_reports)):
             "issue_report_id" : i + 1,
             "update_time" : update_time,
             "status" : status[j],
-            "note" : fake.paragraph(nb_sentences = 2)
         }
         issue_report_statuses.append(issue_report_status)
         update_time = fake.date_time_between(start_date = update_time, end_date= "now")
@@ -247,9 +246,9 @@ with sqlite3.connect(database_path) as connection:
     # Inserting fake data to issue_reports_statuses table
     seeding_issue_reports_statuses = ("""
         INSERT INTO 'issue_report_statuses'
-                    (issue_report_id, update_time, status, note)
+                    (issue_report_id, update_time, status)
             VALUES
-                    (:issue_report_id, :update_time, :status, :note)
+                    (:issue_report_id, :update_time, :status)
     """)
     cursor.executemany(seeding_issue_reports_statuses, issue_report_statuses)
 
