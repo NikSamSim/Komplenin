@@ -23,12 +23,12 @@ class IssueReportDao(BaseDao):
         record = issue_report.to_record()
         query = """
                 UPDATE "issue_reports"
-                SET    "user_id" = ? "title" = ?, "description" = ?, "category" = ?,
+                SET    "user_id" = ?, "title" = ?, "description" = ?, "category" = ?,
                         "location" = ?, "upload_time" = ?, "image_path" = ?
                 WHERE   "id" = ?
                 """
         self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
-                    record["location"], record["upload_time"], record["image_path"], record["user_id"],))
+                    record["location"], record["upload_time"], record["image_path"], record["id"],))
 
 
     # delete an issue_report
@@ -42,6 +42,9 @@ class IssueReportDao(BaseDao):
 
     # Getting a detail of a single issue report
     def get_detail(self, issue_report_id : int, current_user_id : int) -> IssueReport:
+
+        self.__auto_update_status_solusi_telah_diimplementasikan()
+
         query = """
                 SELECT "issue_reports".*,
                         "solution_votes"."vote_type" AS "current_user_solution_vote_type",
@@ -116,6 +119,9 @@ class IssueReportDao(BaseDao):
 
     # get all issue report
     def get_all(self, current_user_id : int) -> list[IssueReport]:
+
+        self.__auto_update_status_solusi_telah_diimplementasikan()
+
         query = """
                 SELECT "issue_reports".*,
                         "solution_votes"."vote_type" AS "current_user_solution_vote_type",
@@ -193,6 +199,9 @@ class IssueReportDao(BaseDao):
     
     # get all issue report uploaded by current user
     def get_all_uploaded_by_current_user(self, current_user_id : int) -> list[IssueReport]:
+
+        self.__auto_update_status_solusi_telah_diimplementasikan()
+
         query = """
                 SELECT "issue_reports".*,
                         "solution_votes"."vote_type" AS "current_user_solution_vote_type",
@@ -275,6 +284,9 @@ class IssueReportDao(BaseDao):
     
     # get all issue reports that's supported by current user
     def get_all_support_voted_by_current_user(self, current_user_id : int) -> list[IssueReport]:
+
+        self.__auto_update_status_solusi_telah_diimplementasikan()
+
         query = """
                 SELECT "issue_reports".*,
                         "solution_votes"."vote_type" AS "current_user_solution_vote_type",
@@ -351,6 +363,9 @@ class IssueReportDao(BaseDao):
     
     # get all issue reports that's solution voted by current user
     def get_all_solution_voted_by_current_user(self, current_user_id : int) -> list[IssueReport]:
+        # auto update dulu
+        self.__auto_update_status_solusi_telah_diimplementasikan()
+
         query = """
                 SELECT "issue_reports".*,
                         "solution_votes"."vote_type" AS "current_user_solution_vote_type",
@@ -394,11 +409,11 @@ class IssueReportDao(BaseDao):
                 FROM    "solution_votes"
 
                 LEFT JOIN   "issue_reports"
-                            ON "issue_reports"."id" = "support_votes"."issue_Report_id"
-
-                LEFT JOIN   "solution_votes"
                             ON "issue_reports"."id" = "solution_votes"."issue_report_id"
-                            AND "solution_votes"."user_id" = ?
+
+                LEFT JOIN   "support_votes"
+                            ON "issue_reports"."id" = "support_votes"."issue_report_id"
+                            AND "support_votes"."user_id" = ?
                 
                 LEFT JOIN   "users"
                             ON "issue_reports"."user_id" = "users"."id"
@@ -427,4 +442,72 @@ class IssueReportDao(BaseDao):
         except Exception as e:
             print(f"[MODEL ERROR] Failed to create IssueReport objects: {e}")
             return []
+    
+    def __auto_update_status_solusi_telah_diimplementasikan(self):
+        """
+        Auto-insert a new status for issue reports that have been in the
+        'solusi telah diimplementasikan' state for >= 3 days, using vote rules.
+        """
+        query = """
+                INSERT INTO "issue_report_statuses"
+                        ("issue_report_id", "status", "update_time")
+                SELECT
+                        "candidates"."id",
+                        CASE
+                            WHEN ("candidates"."up_votes" - "candidates"."down_votes") >=
+                                 ( CAST(((SELECT COUNT(*) FROM "users") * ? / 100.0) AS INTEGER) + 1 )
+                            THEN ?
+
+                            WHEN ("candidates"."down_votes" > "candidates"."up_votes") THEN ?
+
+                            ELSE ?
+                        END,
+                        datetime('now', 'localtime')
+                FROM    (
+                            SELECT  "ir"."id",
+                                    (
+                                        SELECT COUNT(*)
+                                        FROM   "solution_votes" "sv"
+                                        WHERE  "sv"."issue_report_id" = "ir"."id"
+                                        AND    "sv"."vote_type" = 1
+                                    ) AS "up_votes",
+
+                                    (
+                                        SELECT COUNT(*)
+                                        FROM   "solution_votes" "sv"
+                                        WHERE  "sv"."issue_report_id" = "ir"."id"
+                                        AND    "sv"."vote_type" = -1
+                                    ) AS "down_votes"
+
+                            FROM    "issue_reports" "ir"
+
+                            JOIN    (
+                                        SELECT "st1"."issue_report_id", "st1"."status", "st1"."update_time"
+                                        FROM   "issue_report_statuses" "st1"
+                                        JOIN   (
+                                            SELECT   "issue_report_id", MAX("update_time") AS "latest_update"
+                                            FROM     "issue_report_statuses"
+                                            GROUP BY "issue_report_id"
+                                        ) "st2"
+                                        ON     "st1"."issue_report_id" = "st2"."issue_report_id"
+                                        AND    "st1"."update_time" = "st2"."latest_update"
+                                    ) "latest_status"
+                                    ON "ir"."id" = "latest_status"."issue_report_id"
+
+                            WHERE   "latest_status"."status" = ?
+                            AND     datetime("latest_status"."update_time", '+3 days') <= datetime('now', 'localtime')
+                        ) "candidates"
+                """
+        
+        percentage_val = 10  # X% batas minimum
+        status_satisfactory = 'laporan berakhir memuaskan'
+        status_unsatisfactory = 'laporan berakhir tidak memuaskan'
+        status_auto_close = 'laporan ditutup otomatis'
+        status_trigger = 'solusi telah diimplementasikan'
+
+        try:
+            self.execute(query, (percentage_val, status_satisfactory, status_unsatisfactory,
+                        status_auto_close, status_trigger,))
+        except Exception as e:
+            print(f"[MODEL ERROR] Failed to auto-update issue statuses: {e}")
 

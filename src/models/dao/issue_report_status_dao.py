@@ -8,10 +8,10 @@ class IssueReportStatusDao(BaseDao):
         record = issue_report_status.to_record()
         query = """
                 INSERT INTO "issue_report_statuses"
-                            (issue_report_id, update_time, status, note)
+                            (issue_report_id, update_time, status)
                 VALUES
-                            (?, ?, ?, ?)
+                            (?, ?, ?)
                 """
         self.execute(query, (record["issue_report_id"], record["update_time"],
-                            record["status"], record["note"],))
+                            record["status"],))
         

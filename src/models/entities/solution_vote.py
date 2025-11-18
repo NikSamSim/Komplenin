@@ -10,7 +10,7 @@ class SolutionVote(BaseEntity):
     def to_record(self):
         return {
             "user_id" : self.__user_id,
-            "issue_report_id" : self.__user_id,
+            "issue_report_id" : self.__issue_report_id,
             "vote_type" : self.__vote_type
         }
     
@@ -50,4 +50,18 @@ class SolutionVote(BaseEntity):
 
     def get_vote_type(self):
         return self.__vote_type
-        
+    
+    # Setters
+    def set_id(self, new_id: int):
+        self.__id = new_id
+
+    def set_user_id(self, user_id: int):
+        self.__user_id = user_id
+
+    def set_issue_report_id(self, issue_report_id: int):
+        self.__issue_report_id = issue_report_id
+
+    def set_vote_type(self, vote_type: int):
+        if vote_type not in [-1, 1]:
+            raise ValueError("vote_type must be either -1 or 1")
+        self.__vote_type = vote_type

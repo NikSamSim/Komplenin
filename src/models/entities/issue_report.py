@@ -87,7 +87,23 @@ class IssueReport(BaseEntity):
             "upload_time" : self.__upload_time,
             "image_path" : self.__image_path
         }
+    
+    # check if is it still allowed to edit or delete by citizen
+    def is_updateable_or_deletable_by_citizen(self):
+        return self.__latest_status.lower() == "diterima"
+    
+    def is_solution_vote_open(self):
+        return self.__latest_status.lower() == "solusi telah diimplementasikan"
 
+    # end of issue report cycle (end if it has particular status)
+    def is_closed(self):
+        return self.__latest_status.lower() in ['terverifikasi tidak Valid', 'laporan berakhir tidak memuaskan',
+                'laporan berakhir memuaskan', 'laporan ditutup otomatis']
+    
+    # check if status is updateable by government
+    def is_updateable_by_government(self):
+        return self.__latest_status.lower() in ['diterima', 'sedang diverifikasi',
+        'diteruskan ke dinas terkait', 'dalam pengerjaan', ]
     
     # getters
     
@@ -143,3 +159,61 @@ class IssueReport(BaseEntity):
     
     def get_current_user_support_vote_type(self):
         return self.__current_user_support_voted
+    
+    # setters
+    def set_id(self, new_id: int):
+        self.__id = new_id
+
+    def set_user_id(self, user_id: int):
+        self.__user_id = user_id
+
+    def set_title(self, title: str):
+        self.__title = title
+
+    def set_description(self, description: str):
+        self.__description = description
+
+    def set_category(self, category: str):
+        self.__category = category
+
+    def set_location(self, location: str):
+        self.__location = location
+
+    def set_upload_time(self, upload_time):
+        if isinstance(upload_time, datetime):
+            upload_time = upload_time.isoformat()
+        self.__upload_time = upload_time
+
+    def set_image_path(self, image_path: str):
+        self.__image_path = image_path
+
+    # setters - extra detail
+    def set_issue_reporter_name(self, name: str):
+        self.__issue_reporter_name = name
+
+    def set_comment_count(self, count: int):
+        self.__comment_count = count
+
+    def set_support_vote_count(self, count: int):
+        self.__support_vote_count = count
+
+    def set_solution_up_vote_count(self, count: int):
+        self.__solution_up_vote_count = count
+
+    def set_solution_down_vote_count(self, count: int):
+        self.__solution_down_vote_count = count
+
+    def set_latest_status(self, status: str):
+        self.__latest_status = status
+
+    def set_latest_status_update_time(self, t):
+        if isinstance(t, datetime):
+            t = t.isoformat()
+        self.__latest_status_update_time = t
+
+    # setters - based on current user
+    def set_current_user_solution_vote_type(self, t):
+        self.__current_user_solution_vote_type = t
+
+    def set_current_user_support_voted(self, v):
+        self.__current_user_support_voted = v

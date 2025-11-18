@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS "comments" (
     "content" TEXT NOT NULL,
     PRIMARY KEY ("id"),
     FOREIGN KEY ("user_id") REFERENCES "users"("id"),
-    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id")
+    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "support_votes" (
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS "support_votes" (
     "issue_report_id" INTEGER,
     PRIMARY KEY ("id"),
     FOREIGN KEY ("user_id") REFERENCES "users"("id"),
-    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id")
+    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "solution_votes" (
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS "solution_votes" (
     "vote_type" INTEGER NOT NULL CHECK ("vote_type" IN (-1, 1)),
     PRIMARY KEY ("id"),
     FOREIGN KEY ("user_id") REFERENCES "users"("id"),
-    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id")
+    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id") ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS "issue_report_statuses" (
@@ -64,8 +64,7 @@ CREATE TABLE IF NOT EXISTS "issue_report_statuses" (
                                 'terverifikasi tidak Valid', 'diteruskan ke dinas terkait',
                                 'dalam pengerjaan', 'solusi telah diimplementasikan', 'laporan berakhir tidak memuaskan',
                                 'laporan berakhir memuaskan', 'laporan ditutup otomatis')),
-    "note" TEXT NOT NULL,
     PRIMARY KEY ("id"),
-    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id")
+    FOREIGN KEY ("issue_report_id") REFERENCES "issue_reports"("id") ON DELETE CASCADE
 );
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from faker import Faker
 from faker.providers import BaseProvider
 import faker_edu
-
+import uuid
 # Path
 profile_pictures_images_dir = Path("../database/images/profile_pictures/")
 issue_reports_images_dir = Path("../database/images/issue_reports/")
@@ -57,7 +57,7 @@ for i in range (1, 31):
     if has_profile_picture:
             image = Image.new(mode = "RGB", size = (200, 200),
                         color = (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)))
-            # image format : <issue_report_id>.jpg
+            # image format : <user_id>.jpg
             # Make sure the directory exists
             if not os.path.exists(profile_pictures_images_dir):
                 os.makedirs(profile_pictures_images_dir)
@@ -104,14 +104,14 @@ for i in range (30):
     image = Image.new(mode = "RGB", size = (200, 200),
                         color = (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)))
     
-    # image format : <issue_report_id>_<upload_time>.jpg
+    # image format : <uuid>_<upload_time>.jpg
     upload_time = fake.date_time_between(start_date= "-2y", end_date= "now")
     
     # Make sure the directory exists
     if not os.path.exists(issue_reports_images_dir):
         os.makedirs(issue_reports_images_dir)
 
-    image_filename = f"{i + 1}_{upload_time.strftime("%Y%m%d_%H%M%S")}.jpg"
+    image_filename = f"{uuid.uuid4()}_{upload_time.strftime("%Y%m%d_%H%M%S")}.jpg"
     image_path = issue_reports_images_dir / image_filename
     image.save(image_path)
 
@@ -182,7 +182,6 @@ for i in range (len(issue_reports)):
             "issue_report_id" : i + 1,
             "update_time" : update_time,
             "status" : status[j],
-            "note" : fake.paragraph(nb_sentences = 2)
         }
         issue_report_statuses.append(issue_report_status)
         update_time = fake.date_time_between(start_date = update_time, end_date= "now")
@@ -247,9 +246,9 @@ with sqlite3.connect(database_path) as connection:
     # Inserting fake data to issue_reports_statuses table
     seeding_issue_reports_statuses = ("""
         INSERT INTO 'issue_report_statuses'
-                    (issue_report_id, update_time, status, note)
+                    (issue_report_id, update_time, status)
             VALUES
-                    (:issue_report_id, :update_time, :status, :note)
+                    (:issue_report_id, :update_time, :status)
     """)
     cursor.executemany(seeding_issue_reports_statuses, issue_report_statuses)
 

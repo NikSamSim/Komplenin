@@ -7,8 +7,6 @@ class IssueReportStatus(BaseEntity):
         self.__issue_report_id = record.get("issue_report_id")
         self.__update_time = datetime.fromisoformat(record.get("update_time"))
         self.__status = record.get("status")
-        self.__note = record.get("note")
-
 
     def validate(self):
         if not self.__issue_report_id:
@@ -24,14 +22,13 @@ class IssueReportStatus(BaseEntity):
             raise ValueError("Status is not valid")
         
         if isinstance(self.__update_time, datetime):
-            self.__update_time = self.__upload_time.isoformat()
+            self.__update_time = self.__update_time.isoformat()
     
     def to_record(self):
         return {
             "issue_report_id" : self.__issue_report_id,
             "update_time" : self.__update_time,
             "status" : self.__status,
-            "note" : self.__note
         }
     
     # Getter
@@ -44,9 +41,29 @@ class IssueReportStatus(BaseEntity):
     def get_update_time(self):
         return self.__update_time
     
-    def status(self):
+    def get_status(self):
         return self.__status
     
-    def status(self):
-        return self.__note
-        
+    # Setter
+    def set_issue_report_id(self, issue_report_id: int):
+        self.__issue_report_id = issue_report_id
+
+    def set_update_time(self, update_time):
+        if isinstance(update_time, datetime):
+            update_time = update_time.isoformat()
+        self.__update_time = update_time
+
+    def set_status(self, status: str):
+        valid_status = [
+            'diterima', 'sedang diverifikasi',
+            'terverifikasi tidak Valid', 'diteruskan ke dinas terkait',
+            'dalam pengerjaan', 'solusi telah diimplementasikan',
+            'laporan berakhir tidak memuaskan',
+            'laporan berakhir memuaskan',
+            'laporan ditutup otomatis'
+        ]
+
+        if status not in valid_status:
+            raise ValueError("Status is not valid")
+
+        self.__status = status
