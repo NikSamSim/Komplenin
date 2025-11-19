@@ -22,7 +22,6 @@ class IssueReportListView(ft.Container):
                     location=item["location"],
                     date=item["date"],
                     image_src=item["image"],
-                    on_detail_click=item.get("on_click")
                 )
                 for item in reports
             ]

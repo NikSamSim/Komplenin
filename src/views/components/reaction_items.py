@@ -7,9 +7,9 @@ class ReactionItem(ft.Row):
     def __init__(
         self,
         icon,
-        state=False,
+        enable=False,
         count=0,
-        on_click=None,
+        active=False,
     ):
         super().__init__()
 
@@ -17,16 +17,16 @@ class ReactionItem(ft.Row):
         self.button = IconButton(
             icon=icon,
             size=20,
-            active=state,
-            disabled=False,
-            on_click=self._handle_click(on_click)
+            active=active,
+            disabled=not enable,
+            on_click=self._handle_click(active)
         )
 
         # === Count Text ===
         self.count_text = ft.Text(
             str(count),
             style=TEXT_STYLE["btn_md"],
-            color=self._resolve_color(state),
+            color=self._resolve_color(enable),
         )
 
         # === Layout ===

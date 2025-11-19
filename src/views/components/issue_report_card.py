@@ -26,21 +26,16 @@ class IssueReportCard(ft.Container):
 
         # --- LOGIC LOGIN ---
         is_owner=False,            
-        user_role="",
+        user_role="warga",
 
-        on_detail_click=None,
-        on_support_click=None,
-        on_comment_click=None,
-        on_solution_up_click=None,
-        on_solution_down_click=None,
-        on_edit_click=None,
-        on_delete_click=None,
+        is_support_active=None,
+        is_solution_up_active="",
+        is_solution_down_active=None,
     ):
-
         super().__init__()
 
         # LOGIC ENABLE/DISABLE
-        can_support = user_role=="warga"
+        can_support = True if user_role=="warga" else False
         can_comment = user_role=="warga"
         can_solution_vote = user_role=="warga" and (status == "Solusi Telah Diimplementasikan")
         can_edit_delete = is_owner and (status == "Diterima")
@@ -68,36 +63,36 @@ class IssueReportCard(ft.Container):
         support_button = ReactionItem(
             icon=ft.Icons.ARROW_CIRCLE_UP_ROUNDED,
             count=support_count,
-            state=not can_support,
-            on_click=on_support_click if can_support else None,
+            enable=can_support,
+            active=is_support_active,
         )
 
         comment_button = ReactionItem(
             icon=ft.Icons.COMMENT_ROUNDED,
             count=comment_count,
-            state=not can_comment,
-            on_click=on_comment_click if can_comment else None,
+            enable=can_comment,
+            active=False,
         )
 
         solution_up = ReactionItem(
             icon=ft.Icons.THUMB_UP_ALT_ROUNDED,
             count=solution_up_count,
-            state=not can_solution_vote,
-            on_click=on_solution_up_click if can_solution_vote else None,
+            enable= can_solution_vote,
+            active=is_solution_up_active,
         )
 
         solution_down = ReactionItem(
             icon=ft.Icons.THUMB_DOWN_ALT_ROUNDED,
             count=solution_down_count,
-            state=not can_solution_vote,
-            on_click=on_solution_down_click if can_solution_vote else None,
+            enable= can_solution_vote,
+            active=  is_solution_down_active,
         )
 
         edit_delete_button = (
             ft.Row(
                 controls=[
-                    IconButton(icon=ft.Icons.EDIT_ROUNDED, on_click=on_edit_click),
-                    IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, on_click=on_delete_click),
+                    IconButton(icon=ft.Icons.EDIT_ROUNDED, disabled= not can_edit_delete),
+                    IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, disabled= not can_edit_delete),
                 ]
             )
             if can_edit_delete else ft.Container()
