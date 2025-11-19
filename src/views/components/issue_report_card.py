@@ -1,224 +1,90 @@
 import flet as ft
 from theme import *
-from views.components.button_box import ButtonBox
 from views.components.button_icon import IconButton
-from views.components.badge import Badge
-from views.components.reaction_items import ReactionItem
+from views.components.field_input import UniversalInputField
+from views.components.dropdown import StyledDropdown
 
-class IssueReportCard(ft.Container):
-    def __init__(
-        self,
-        reporter="",
-        title="",
-        category="",
-        description="",
-        location="",
-        date="",
-        status="",
-        image_src="",
+def SearchBar():
+    # SEARCH FIELD
+    search_field = ft.SearchBar(
+        bar_bgcolor=NEUTRALS[100],         
+        bar_elevation=0,                   
+        view_elevation=0,
+        bar_padding=ft.padding.only(left=16, right=16),
+        bar_hint_text="Cari laporan",  
+        bar_hint_text_style=  ft.TextStyle(
+            color=NEUTRALS[400],     
+            size=14,
+            weight=FONT_WEIGHT["regular"],
+            font_family="Poppins",
+        ),
+        bar_shape=ft.RoundedRectangleBorder(radius=9999), 
+        divider_color="transparent",
+        bar_overlay_color="transparent",
+        bar_trailing=None,               
+        controls=[],                       
+        bar_leading=ft.Icon(               
+            ft.Icons.SEARCH_ROUNDED,
+            size=20,
+            color=NEUTRALS[400]
+        ),
+        bar_text_style=ft.TextStyle(
+            color=NEUTRALS[800],     
+            size=14,
+            weight=FONT_WEIGHT["regular"],
+            font_family="Poppins",
+        ),
+        on_change=None,
+    )
 
-        # STATE REACTION
-        support_count=0,
-        comment_count=0,
-        solution_up_count=0,
-        solution_down_count=0,
-
-        # --- LOGIC LOGIN ---
-        is_logged_in_user=False,   # true = warga log in
-        is_owner=False,            # true = user pemilik laporan
-
-        on_detail_click=None,
-        on_support_click=None,
-        on_comment_click=None,
-        on_solution_up_click=None,
-        on_solution_down_click=None,
-        on_edit_click=None,
-        on_delete_click=None,
-    ):
-
-        super().__init__()
-
-        # LOGIC ENABLE/DISABLE
-        can_support = is_logged_in_user
-        can_comment = is_logged_in_user
-        can_solution_vote = is_logged_in_user and (status == "Solusi Telah Diimplementasikan")
-        can_edit_delete = is_owner and (status == "Diterima")
-
-
-        # IMAGE
-        image_box = ft.Container(
-            width=280,
-            height=140,
-            border_radius=RADIUS["lg"],
-            clip_behavior=ft.ClipBehavior.HARD_EDGE,
-            bgcolor="black",
-            content=ft.Image(
-                src=image_src,
-                fit=ft.ImageFit.COVER,
-            )
-        )
-
-        detail_button = ButtonBox(
-            text="Lihat Detail", width=180, radius=RADIUS["md"]
-        )
-
-        # REACTIONS WITH ENABLE/DISABLE LOGIC
-        support_button = ReactionItem(
-            icon=ft.Icons.ARROW_CIRCLE_UP_ROUNDED,
-            count=support_count,
-            state=not can_support,
-            on_click=on_support_click if can_support else None,
-        )
-
-        comment_button = ReactionItem(
-            icon=ft.Icons.COMMENT_ROUNDED,
-            count=comment_count,
-            state=not can_comment,
-            on_click=on_comment_click if can_comment else None,
-        )
-
-        solution_up = ReactionItem(
-            icon=ft.Icons.THUMB_UP_ALT_ROUNDED,
-            count=solution_up_count,
-            state=not can_solution_vote,
-            on_click=on_solution_up_click if can_solution_vote else None,
-        )
-
-        solution_down = ReactionItem(
-            icon=ft.Icons.THUMB_DOWN_ALT_ROUNDED,
-            count=solution_down_count,
-            state=not can_solution_vote,
-            on_click=on_solution_down_click if can_solution_vote else None,
-        )
-
-        edit_delete_button = (
-            ft.Row(
-                controls=[
-                    IconButton(icon=ft.Icons.EDIT_ROUNDED, on_click=on_edit_click),
-                    IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, on_click=on_delete_click),
-                ]
-            )
-            if can_edit_delete else ft.Container()
-        )
-
-        status_badge = Badge(status)
-
-        lokasi = ft.Row(
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[
-                ft.Icon(
-                    ft.Icons.LOCATION_ON_ROUNDED,
-                    color=NEUTRALS[600],
-                    size=20
-                ),
-                ft.Text(location, style=TEXT_STYLE["p2"], color=NEUTRALS[900],  max_lines=2)
-            ]
-        )
-
-        header_card = ft.Row(
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,   
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[
-                ft.Text(
-                    reporter,
-                    style=TEXT_STYLE["t6"],
-                    color=NEUTRALS[900]
-                ),
-
-                ft.Container(expand=True),  
-
-                ft.Text(
-                    date,
-                    style=TEXT_STYLE["p2"],
-                    color=NEUTRALS[500]
-                ),
-                edit_delete_button,
-            ]
-        )
-
-        interactive_buttons = ft.Row(
-            controls=[
-                detail_button,
-                support_button,
-                comment_button,
-                solution_up,
-                solution_down,
-            ]
-        )
-
-        judul_desc = ft.Column(
-            spacing= 16,
-            alignment= ft.MainAxisAlignment.SPACE_BETWEEN,
-            controls=[
-                # Judul Laporan 
-                ft.Text(
-                    title, 
-                    style=TEXT_STYLE["t3"], color=NEUTRALS[900],
-                    max_lines=1,
-                    overflow=ft.TextOverflow.ELLIPSIS,    
-                ),
-
-                # Deskripsi Laporan
-                ft.Text(
-                    description,
-                    style=TEXT_STYLE["p2"],       
-                    color=NEUTRALS[900],
-                    max_lines=2,
-                    overflow=ft.TextOverflow.ELLIPSIS,
-                ),
-            ]
-        )
-
-        main_content= ft.Row(
-            spacing=16,
-            alignment=ft.MainAxisAlignment.START,
-            vertical_alignment=ft.CrossAxisAlignment.START,
-            controls=[
-                ft.Column(
-                    expand=True,
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN, 
-                    horizontal_alignment=ft.CrossAxisAlignment.START,
-                    controls= [
-                        judul_desc,
-
-                        ft.Container(expand = True),
-
-                        
-                        lokasi,
-
-                    ]
-                ), 
-
-                image_box
-            ]
-        )
-
-        footer_card = ft.Row(
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[
-                interactive_buttons,
-
-                status_badge
-            ]
-        )
+    # SORT BUTTON
+    sort_btn = StyledDropdown(
+        options=["Terpopuler", "Terbaru", "Terlama", "Paling Banyak Komentar"],
+        selected_icon=ft.Icon(ft.Icons.SWAP_VERT_ROUNDED, color=NEUTRALS[400]),
+        trailing_icon=ft.Icon(ft.Icons.SWAP_VERT_ROUNDED, color=NEUTRALS[400]),
+        menu_width=240,
+        border_color="white",
+        value=None,
+        text_color="white",
+    )
 
 
-        # CARD
-        self.bgcolor = "white"
-        self.margin = ft.margin.only(top=12)
-        self.border_radius = RADIUS["lg"]
-        self.shadow = SHADOWS["elevation_1"]
-        self.padding = 24
+    # FILTER BUTTON
+    filter_btn = IconButton(
+        icon=ft.Icons.TUNE,
+        size=20,
+        on_click=lambda: print("Filter clicked"),
+    )
 
-        self.expand = True 
-        self.width = None
+    
 
-        self.content = ft.Column(
-            spacing=16,
-            controls=[
-                header_card,
-                main_content,
-                footer_card    
-            ]
-        )
+    # DIVIDER VERTICAL
+    divider = ft.Container(
+        width=1,
+        height=30,
+        bgcolor=NEUTRALS[300],
+        margin=ft.margin.symmetric(horizontal=SPACING["sm"])
+    )
+
+    # WRAPPER SEARCH AREA
+    return ft.Row(
+        expand=True,
+        spacing=SPACING["lg"],
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        controls=[
+            # SEARCH FIELD (expand)
+            ft.Container(
+                expand=True,
+                content=search_field,
+            ),
+
+            # SORT
+            sort_btn,
+
+            # FILTER
+            filter_btn,
+
+            # DIVIDER
+            divider,
+        ]
+    )
