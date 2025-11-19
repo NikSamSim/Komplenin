@@ -2,7 +2,7 @@ from datetime import datetime
 from .base_entity import BaseEntity
 class Comment(BaseEntity):
     def __init__(self, record : dict):
-        record = dict(record) # Prevent possible empty value
+        record = dict(record)
         self.__id = record.get("id")
         self.__user_id = record.get("user_id")
         self.__issue_report_id = record.get("issue_report_id")

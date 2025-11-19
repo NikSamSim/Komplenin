@@ -1,7 +1,7 @@
 from .base_entity import BaseEntity
 class User(BaseEntity):
     def __init__(self, record : dict):
-        record = dict(record) # Prevent possible empty value
+        record = dict(record)
         self.__id = record.get("id")
         self.__national_id = record.get("national_id")
         self.__government_id = record.get("government_id")
