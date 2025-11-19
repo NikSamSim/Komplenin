@@ -14,6 +14,18 @@ class AuthenticationController:
         2. Lakukan validasi password
         3. Set session login
         """
+        user = UserDao.find_user_by_national_id(national_id)
+        if not user:
+            raise ValueError("User tidak terdata")
+        
+        if not user.get_is_registered():
+            raise ValueError("User belum registrasi (aktivasi)")
+        
+        if password != user.get_password():
+            raise ValueError("Password anda salah")
+        
+        # udah berhasil
+        SessionController.login(user)
 
     def login_as_government(government_id : str, password : str):
         """
@@ -24,6 +36,14 @@ class AuthenticationController:
         2. Lakukan validasi password
         3. Set session login
         """
+        user = UserDao.find_user_by_government_id(government_id)
+        if not user:
+            raise ValueError("User tidak terdata")
+        
+        if password != user.get_password():
+            raise ValueError("Password anda salah")
+        
+        SessionController.login(user)
 
     def validate_registration(name : str, national_id : str, family_card_id : str, mother_name : str):
         """
@@ -34,6 +54,23 @@ class AuthenticationController:
         2. cek is_registered-nya
         3. cek juga nantinya family_card_id dll (kalo is_registered = 0)
         """
+        user = UserDao.find_user_by_national_id(national_id)
+
+        if not user:
+            raise ValueError("User tidak terdata")
+        
+        if user.get_is_registered():
+            raise ValueError("User sudah registrasi (aktivasi), tidak perlu registrasi (aktivasi) lagi")
+        
+        if user.get_family_card_id() != family_card_id:
+            raise ValueError("Family card id salah")
+        
+        if user.get_mother_name() != mother_name:
+            raise ValueError("Mother name anda salah")
+        
+        
+        # udah berhasil
+        SessionController.login(user)
 
     def logout():
         """
@@ -42,7 +79,14 @@ class AuthenticationController:
         TODO:
         1. Set session logout
         """
-    def validate_forget_password(national_id : str, mother_name : str) -> None | User:
+        if not SessionController.get_user():
+            SessionController.logout()
+        else:
+            raise ValueError("Anda belum login")
+        
+    # Warga
+    
+    def validate_forget_password(national_id : str, mother_name : str) -> User:
         """
         Memproses verifikasi ketika akan mengganti password
 
@@ -50,6 +94,14 @@ class AuthenticationController:
         1. Cari di database user dengan parameter national_id
         2. cek apakah mother_name benar atau tidak
         """
+        user = UserDao.find_user_by_national_id(national_id)
+        if not user:
+            raise ValueError("Tidak terdapat user dengan national_id tersebut")
+        
+        if user.get_mother_name() != mother_name:
+            raise ValueError("Mother name anda salah")
+        
+        return user
 
     def create_password(user : User, password : str, validasi_password : str):
         """
@@ -60,6 +112,14 @@ class AuthenticationController:
         2. Set password di user jadi password
         3. Update di database pakai update dengan parameter user yang passwordnya telah diganti
         """
+        if password != validasi_password:
+            raise ValueError("Password-password anda tidak sesuai")
+        
+        user.set_password(password)
+
+        UserDao.update(user)
+
+    # Sebenarnya bisa langsung pake current user :/?
     
     def get_current_user_profile() -> User:
         """
@@ -68,8 +128,9 @@ class AuthenticationController:
         TODO:
         1. Validasi role yang boleh pakai ini (pakai authorization controller)
         2. Pakai session untuk dapatin current_user
-        3. Ambil data user di database pakai id user yang didapat dari user di poin 2
         """
+        AuthorizationController.require_role("citizen")
+        return SessionController.get_user()
 
     def update_profile_picture(selected_file):
         """
@@ -84,6 +145,5 @@ class AuthenticationController:
         4. Set image_path user yang didapatkan pada poin 2 dengan image_path baru
         5. update user di database
         """
-
     
 

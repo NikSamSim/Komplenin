@@ -8,6 +8,27 @@ from authorization_controller import AuthorizationController
 
 class SupportVoteController:
     def support_vote_toggle(issue_report : IssueReport) -> IssueReport:
+        if issue_report.is_closed():
+            raise ValueError("Issue report telah ditutup")
+
+        AuthorizationController.require_role("citizen")
+
+        current_user = SessionController.get_user()
+
+        if issue_report.get_current_user_support_vote_type() == 1:
+            SupportVoteDao.delete(current_user.get_id(), issue_report.get_id())
+            issue_report.set_current_user_support_voted(0)
+            issue_report.set_support_vote_count(issue_report.get_support_vote_count() - 1)
+        else:
+            support_vote_dictionary = {
+                "user_id" : current_user.get_id(),
+                "issue_report_id" : issue_report.get_id()
+            }
+            SupportVoteDao.create(SupportVote(support_vote_dictionary))
+            issue_report.set_current_user_support_voted(1)
+            issue_report.set_support_vote_count(issue_report.get_support_vote_count() + 1)
+        return issue_report
+
         """
         Mengatur proses pemberian ataupun pembatalan support vote
 

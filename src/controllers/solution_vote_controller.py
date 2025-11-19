@@ -7,6 +7,49 @@ from authorization_controller import AuthorizationController
 
 class SolutionVoteController:
     def solution_vote_toggle(issue_report : IssueReport, clicked_vote_type : int) -> IssueReport:
+        if not issue_report.is_solution_vote_open():
+            raise ValueError("Vote solusi belum dibuka")
+        
+        AuthorizationController.require_role("citizen")
+
+        current_user = SessionController.get_user()
+
+        previous_vote = issue_report.get_current_user_solution_vote_type()
+
+        solution_vote_dictionary = {
+            "user_id" : current_user.get_id(),
+            "issue_report_id" : issue_report.get_id(),
+            "vote_type" : clicked_vote_type
+        }
+
+        if previous_vote == clicked_vote_type:
+            # kalo sama lgsg delte
+            SolutionVoteDao.delete(current_user.get_id(), issue_report.get_id())
+            issue_report.set_current_user_solution_vote_type(0) # delete
+            if clicked_vote_type == 1:
+                issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() - 1)
+            else:
+                issue_report.set_solution_down_vote_count(issue_report.get_solution_down_vote_count() - 1)
+
+        elif previous_vote in (1, -1):
+            SolutionVoteDao.update(SolutionVote(solution_vote_dictionary))
+            issue_report.set_current_user_solution_vote_type(clicked_vote_type)
+            if clicked_vote_type == 1:
+                issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() + 1)
+                issue_report.set_solution_down_vote_count(issue_report.get_solution_down_vote_count() - 1)
+            else:
+                issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() - 1)
+                issue_report.set_solution_down_vote_count(issue_report.get_solution_down_vote_count() + 1)
+        else: # belum pernah vote
+            SolutionVoteDao.create(SolutionVote(solution_vote_dictionary))
+            issue_report.set_current_user_solution_vote_type(clicked_vote_type)
+            if clicked_vote_type == 1:
+                issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() + 1)
+            else:
+                issue_report.set_solution_down_vote_count(issue_report.get_solution_down_vote_count() + 1)
+
+        return issue_report
+
         """
         Mengatur proses pemberian ataupun pembatalan solution vote
 
@@ -23,7 +66,7 @@ class SolutionVoteController:
             clicked_vote_type 1 -> up_vote
             clicked_vote_type -1 -> down_vote
 
-            Notes : berbeda dengan support_vote yang button-nya cuma 1, karena ini ada 
+            Notes : berbeda dengan support_vote yang button-nya cuma 1, karena ini ada
             2 button, jangan lupa bandingkan antara kondisi terakhir sebelum pengguna click salah
             satu button (up vote maupun down vote) dan button yang di click
         4. Ambil current user dari session (pakai SessionController)
