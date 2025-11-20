@@ -12,10 +12,13 @@ class UserDao(BaseDao):
                         "role" = ?, "image_path" = ?, "is_registered" = ?
                 WHERE "id" = ?
                 """
-        self.execute(query, (record["national_id"], record["government_id"],
-                            record["mother_name"], record["family_card_id"],
-                            record["name"], record["password"], record["role"],
-                            record["image_path"], record["is_registered"]))
+        try:
+            self.execute(query, (record["national_id"], record["government_id"],
+                                record["mother_name"], record["family_card_id"],
+                                record["name"], record["password"], record["role"],
+                                record["image_path"], record["is_registered"], user.get_id()))
+        except Exception as e:
+            raise RuntimeError("Failed update user") from e
         
     # Getting current user data
     def get_current_user_data(self, current_user_id : int):
@@ -27,8 +30,7 @@ class UserDao(BaseDao):
         try:
             return User(self.fetch_one(query, (current_user_id,)))
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create User objects: {e}")
-            return None
+            raise RuntimeError ("[MODEL ERROR] Failed to create User objects") from e
             
     def find_user_by_national_id (self, national_id : str):
         query = """
@@ -39,8 +41,7 @@ class UserDao(BaseDao):
         try:
             return User(self.fetch_one(query, (national_id,)))
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create User objects: {e}")
-            return None
+            raise RuntimeError ("[MODEL ERROR] Failed to create User objects") from e
 
     def find_user_by_government_id (self, government_id : str):
         query = """
@@ -51,5 +52,4 @@ class UserDao(BaseDao):
         try:
             return User(self.fetch_one(query, (government_id,)))
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create User objects: {e}")
-            return None
+            raise RuntimeError ("[MODEL ERROR] Failed to create User objects") from e

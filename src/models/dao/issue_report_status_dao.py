@@ -12,6 +12,9 @@ class IssueReportStatusDao(BaseDao):
                 VALUES
                             (?, ?, ?)
                 """
-        self.execute(query, (record["issue_report_id"], record["update_time"],
-                            record["status"],))
+        try:
+            self.execute(query, (record["issue_report_id"], record["update_time"],
+                                record["status"],))
+        except Exception as e:
+            raise RuntimeError("Failed to create issue report status") from e
         

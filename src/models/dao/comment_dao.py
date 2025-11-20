@@ -37,15 +37,12 @@ class CommentDao(BaseDao):
         try:
             rows = self.fetch_all(query, (issue_report_id,))
         except Exception as e:
-            print(f"[DB ERROR] Failed to fetch comments for issue report {issue_report_id}: {e}")
-            return []
+            raise RuntimeError ("[DB ERROR] Failed to fetch comments for issue report") from e
         
         try:
             return [Comment(row) for row in rows]
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create Comment objects: {e}")
-            return []
-
+            raise RuntimeError ("[MODEL ERROR] Failed to create Comment objects") from e
 
     # get all comment by current user
     def get_all_comment_by_current_user(self, current_user_id : int) -> list[Comment]:
@@ -61,13 +58,9 @@ class CommentDao(BaseDao):
         try:
             rows = self.fetch_all(query, (current_user_id,))
         except Exception as e:
-            print(f"[DB ERROR] Failed to fetch comments for issue report {current_user_id}: {e}")
-            return []
+            raise RuntimeError ("[DB ERROR] Failed to fetch comments for issue report") from e
         
         try:
             return [Comment(row) for row in rows]
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create Comment objects: {e}")
-            return []
-    
-        
+            raise RuntimeError ("[MODEL ERROR] Failed to create Comment objects") from e
