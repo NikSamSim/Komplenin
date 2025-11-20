@@ -88,6 +88,28 @@ class IssueReport(BaseEntity):
             "image_path" : self.__image_path
         }
     
+    def to_api_dict(self):
+        return {
+            "id": self.__id,
+            "user_id": self.__user_id,
+            "title": self.__title,
+            "description": self.__description,
+            "category": self.__category,
+            "location": self.__location,
+            "upload_time": self.__upload_time.isoformat(),
+            "image_path": self.__image_path,
+
+            "issue_reporter_name": self.__issue_reporter_name,
+            "comment_count": self.__comment_count,
+            "support_vote_count": self.__support_vote_count,
+            "solution_up_vote_count": self.__solution_up_vote_count,
+            "solution_down_vote_count": self.__solution_down_vote_count,
+            "latest_status": self.__latest_status,
+            "latest_status_update_time": self.__latest_status_update_time.isoformat(),
+            "current_user_solution_vote_type": self.__current_user_solution_vote_type,
+            "current_user_support_voted": self.__current_user_support_voted,
+        }
+    
     # check if is it still allowed to edit or delete by citizen
     def is_updateable_or_deletable_by_citizen(self):
         return self.__latest_status.lower() == "diterima"

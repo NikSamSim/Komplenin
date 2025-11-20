@@ -60,6 +60,20 @@ class User(BaseEntity):
             "image_path" : self.__image_path,
             "is_registered" : self.__is_registered
         }
+    
+    def to_api_dict(self) -> dict:
+        return {
+            "id": self.__id,
+            "national_id": self.__national_id,
+            "government_id": self.__government_id,
+            "mother_name": self.__mother_name,
+            "family_card_id": self.__family_card_id,
+            "name": self.__name,
+            "password": self.__password,
+            "role": self.__role,
+            "image_path": self.__image_path,
+            "is_registered": self.__is_registered,
+        }
 
 
     # Getter

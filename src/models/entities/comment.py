@@ -21,6 +21,19 @@ class Comment(BaseEntity):
             "content" : self.__content
         }
     
+    def to_api_dict(self) -> dict:
+        return {
+            "id": self.__id,
+            "user_id": self.__user_id,
+            "issue_report_id": self.__issue_report_id,
+            "upload_time": self.__upload_time.isoformat(),
+            "content": self.__content,
+
+            # extra
+            "sender_name": self.__sender_name,
+            "sender_profile_picture": self.__sender_profile_picture,
+        }
+    
     def validate(self):
         if self.__user_id is None:
             raise ValueError("Comment must have a user_id")
