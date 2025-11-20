@@ -1,3 +1,5 @@
+from exceptions.app_exceptions import *
+
 from models.dao.issue_report_dao import IssueReportDao
 from models.entities.issue_report import IssueReport
 from session_controller import SessionController
@@ -43,7 +45,7 @@ class IssueReportController:
         2. validasi ukuran file
         """
 
-    def update_issue_report(issue_report : IssueReport, **new_value):
+    def update_issue_report(issue_report_id : int, **new_value):
         """
         Mengubah sejumlah detail dari laporan
 

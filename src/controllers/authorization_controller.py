@@ -1,3 +1,4 @@
+from exceptions.app_exceptions import *
 from controllers.session_controller import SessionController
 
 class AuthorizationController:
@@ -5,6 +6,6 @@ class AuthorizationController:
     def require_role(*allowed_roles):
         user = SessionController.get_user()
         if not user:
-            raise PermissionError("Harus login terlebih dahulu")
+            raise AuthorizationError("Harus login terlebih dahulu")
         if user.get_role() not in allowed_roles:
-            raise PermissionError(f"Role {user.get_role()} tidak punya izin untuk aksi ini")
+            raise AuthorizationError(f"Role {user.get_role()} tidak punya izin untuk aksi ini")

@@ -1,99 +1,103 @@
+from exceptions.app_exceptions import AuthenticationError
+
 from models.dao.user_dao import UserDao
 from models.entities.user import User
 from session_controller import SessionController
 from authorization_controller import AuthorizationController
 
 class AuthenticationController:
-    # Notes : Validasi bisa disesuaikan dengan error message yang diperlukan :)
     def login_as_citizen(national_id : str, password : str):
-        """
-        Memproses upaya login sebagai citizen
+        # Memproses upaya login sebagai citizen
+        try:
+            if SessionController.get_user() is not None:
+                raise AuthenticationError("Anda masih login saat ini, silahkan logout terlebih dahulu")
+            
+            if not national_id or not password:
+                raise ValueError("National ID ataupun Password tidak lengkap")
+            
+            user = UserDao.find_user_by_national_id(national_id)
 
-        TODO:
-        1. Ambil dari database user dengan parameter national_id
-        2. Lakukan validasi password
-        3. Set session login
-        """
-        user = UserDao.find_user_by_national_id(national_id)
-        if not user:
-            raise ValueError("User tidak terdata")
-        
-        if not user.get_is_registered():
-            raise ValueError("User belum registrasi (aktivasi)")
-        
-        if password != user.get_password():
-            raise ValueError("Password anda salah")
-        
-        # udah berhasil
-        SessionController.login(user)
+            if not user:
+                raise AuthenticationError("National ID atau Password Salah")
+            
+            if not user.get_is_registered():
+                raise AuthenticationError("User belum registrasi (aktivasi)")
+                        
+            if password != user.get_password():
+                raise AuthenticationError("National ID atau Password Salah")
+            
+            SessionController.login(user)
+            return {"ok" : True, "status" : 200, "message" : f"Login sebagai {user.get_role()}\nSelamat Datang {user.get_name()}!"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
 
     def login_as_government(government_id : str, password : str):
-        """
-        Memproses upaya login sebagai citizen
+        # Memproses upaya login sebagai citizen
+        try:
+            if SessionController.get_user() is not None:
+                raise AuthenticationError("Anda masih login saat ini, silahkan logout terlebih dahulu")
+            
+            if not government_id or not password:
+                raise ValueError("Government ID ataupun Password tidak lengkap")
+            
+            user = UserDao.find_user_by_government_id(government_id)
 
-        TODO:
-        1. Ambil dari database user dengan parameter government_id
-        2. Lakukan validasi password
-        3. Set session login
-        """
-        user = UserDao.find_user_by_government_id(government_id)
-        if not user:
-            raise ValueError("User tidak terdata")
-        
-        if password != user.get_password():
-            raise ValueError("Password anda salah")
-        
-        SessionController.login(user)
+            if not user or password != user.get_password():
+                raise AuthenticationError("Government ID atau Password Salah")
+            
+            SessionController.login(user)
+
+            return {"ok" : True, "status" : 200, "message" : f"Login sebagai {user.get_role()}\nSelamat Datang {user.get_name()}!"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
 
     def validate_registration(name : str, national_id : str, family_card_id : str, mother_name : str):
-        """
-        Memproses upaya registrasi (aktivasi akun)
+        # Memproses upaya registrasi (aktivasi akun)
+        try:
+            if SessionController.get_user() is not None:
+                raise AuthenticationError("Anda masih login saat ini, silahkan logout terlebih dahulu")
+            
+            user = UserDao.find_user_by_national_id(national_id)
+            
+            if not name or not national_id or not family_card_id or not mother_name:
+                raise ValueError("Government ID ataupun Password tidak lengkap")
 
-        TODO:
-        1. Cari di database user dengan parameter national_id
-        2. cek is_registered-nya
-        3. cek juga nantinya family_card_id dll (kalo is_registered = 0)
-        """
-        user = UserDao.find_user_by_national_id(national_id)
+            if not user or user.get_family_card_id() != family_card_id or user.get_mother_name() != mother_name or name != user.get_name():
+                raise AuthenticationError("Terdapat ketidaksesuaian data pengguna")
+            
+            if user.get_is_registered():
+                raise AuthenticationError("User sudah registrasi (aktivasi), tidak perlu registrasi (aktivasi) lagi")
+            return {"ok" : True, "status" : 200, "message" : "Data Pengguna Sesuai, Silahkan Melanjutkan Proses Pembuatan Password"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
 
-        if not user:
-            raise ValueError("User tidak terdata")
-        
-        if user.get_is_registered():
-            raise ValueError("User sudah registrasi (aktivasi), tidak perlu registrasi (aktivasi) lagi")
-        
-        if user.get_family_card_id() != family_card_id:
-            raise ValueError("Family card id salah")
-        
-        if user.get_mother_name() != mother_name:
-            raise ValueError("Mother name anda salah")
-        
-        
-        # udah berhasil
-        SessionController.login(user)
+    def logout() -> dict:
+        # Memproses upaya logout
+        if SessionController.get_user() is None:
+            return {"ok": False, "status": 401, "message": "Anda belum login"}
 
-    def logout():
-        """
-        Memproses upaya logout
+        SessionController.logout()
+        return {"ok": True, "status": 200, "message": "Logout berhasil"}
 
-        TODO:
-        1. Set session logout
-        """
-        if not SessionController.get_user():
-            SessionController.logout()
-        else:
-            raise ValueError("Anda belum login")
-        
-    # Warga
-    
     def validate_forget_password(national_id : str, mother_name : str) -> User:
-        """
-        Memproses verifikasi ketika akan mengganti password
+        # Memproses verifikasi ketika akan mengganti password
 
-        TODO:
-        1. Cari di database user dengan parameter national_id
-        2. cek apakah mother_name benar atau tidak
-        """
+        # TODO:
+        # 1. Cari di database user dengan parameter national_id
+        # 2. cek apakah mother_name benar atau tidak
+        # """
         user = UserDao.find_user_by_national_id(national_id)
         if not user:
             raise ValueError("Tidak terdapat user dengan national_id tersebut")
