@@ -13,8 +13,11 @@ class IssueReportDao(BaseDao):
                 VALUES
                         (?, ?, ?, ?, ?, ?, ?)
                 """
-        self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
-                    record["location"], record["upload_time"], record["image_path"],))
+        try:
+            self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
+                        record["location"], record["upload_time"], record["image_path"],))
+        except Exception as e:
+            raise RuntimeError("Failed to create issue report")
         
     
     # updating an issue_report
@@ -27,8 +30,11 @@ class IssueReportDao(BaseDao):
                         "location" = ?, "upload_time" = ?, "image_path" = ?
                 WHERE   "id" = ?
                 """
-        self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
-                    record["location"], record["upload_time"], record["image_path"], record["id"],))
+        try:
+            self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
+                        record["location"], record["upload_time"], record["image_path"], record["id"],))
+        except Exception as e:
+            raise RuntimeError("Failed to update issue report") from e
 
 
     # delete an issue_report
@@ -38,7 +44,10 @@ class IssueReportDao(BaseDao):
                 WHERE "id" = ?
                 AND "user_id" = ?
                 """
-        self.execute(query, (issue_report_id, current_user_id,))
+        try:
+            self.execute(query, (issue_report_id, current_user_id,))
+        except Exception as e:
+            raise RuntimeError("Failed to delete issue report") from e
 
     # Getting a detail of a single issue report
     def get_detail(self, issue_report_id : int, current_user_id : int) -> IssueReport:
@@ -113,9 +122,7 @@ class IssueReportDao(BaseDao):
             return IssueReport(self.fetch_one(query, (issue_report_id, issue_report_id, issue_report_id,
                                     issue_report_id, current_user_id, current_user_id, issue_report_id,)))
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create IssueReport objects: {e}")
-            return None
-
+            raise RuntimeError ("[MODEL ERROR] Failed to create IssueReport objects") from e
 
     # get all issue report
     def get_all(self, current_user_id : int) -> list[IssueReport]:
@@ -188,14 +195,12 @@ class IssueReportDao(BaseDao):
         try:
             rows = self.fetch_all(query, (current_user_id, current_user_id,))
         except Exception as e:
-            print(f"[DB ERROR] Failed to fetch issue reports for user {current_user_id}: {e}")
-            return []
+            raise RuntimeError ("[DB ERROR] Failed to fetch issue reports for user") from e
         
         try:
             return [IssueReport(row) for row in rows]
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create IssueReport objects: {e}")
-            return []
+            raise RuntimeError("[MODEL ERROR] Failed to create IssueReport objects") from e
     
     # get all issue report uploaded by current user
     def get_all_uploaded_by_current_user(self, current_user_id : int) -> list[IssueReport]:
@@ -272,14 +277,12 @@ class IssueReportDao(BaseDao):
         try:
             rows = self.fetch_all(query, (current_user_id, current_user_id, current_user_id,))
         except Exception as e:
-            print(f"[DB ERROR] Failed to fetch uploaded issue reports for user {current_user_id}: {e}")
-            return []
+            raise RuntimeError ("[DB ERROR] Failed to fetch uploaded issue reports for user") from e
         
         try:
             return [IssueReport(row) for row in rows]
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create IssueReport objects: {e}")
-            return []
+            raise RuntimeError ("[MODEL ERROR] Failed to create IssueReport objects") from e
             
     
     # get all issue reports that's supported by current user
@@ -353,13 +356,11 @@ class IssueReportDao(BaseDao):
         try:
             rows = self.fetch_all(query, (current_user_id, current_user_id,))
         except Exception as e:
-            print(f"[DB ERROR] Failed to fetch support voted issue reports for user {current_user_id}: {e}")
-            return []
+            raise RuntimeError ("[DB ERROR] Failed to fetch support voted issue reports for user") from e
         try:
             return [IssueReport(row) for row in rows]
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create IssueReport objects: {e}")
-            return []
+            raise RuntimeError("[MODEL ERROR] Failed to create IssueReport objects") from e
     
     # get all issue reports that's solution voted by current user
     def get_all_solution_voted_by_current_user(self, current_user_id : int) -> list[IssueReport]:
@@ -435,13 +436,11 @@ class IssueReportDao(BaseDao):
         try:
             rows = self.fetch_all(query, (current_user_id, current_user_id,))
         except Exception as e:
-            print(f"[DB ERROR] Failed to fetch solution voted issue reports for user {current_user_id}: {e}")
-            return []
+            raise RuntimeError ("[DB ERROR] Failed to fetch solution voted issue reports for user") from e
         try:
             return [IssueReport(row) for row in rows]
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to create IssueReport objects: {e}")
-            return []
+            raise RuntimeError("[MODEL ERROR] Failed to create IssueReport objects") from e
     
     def __auto_update_status_solusi_telah_diimplementasikan(self):
         """
@@ -509,5 +508,5 @@ class IssueReportDao(BaseDao):
             self.execute(query, (percentage_val, status_satisfactory, status_unsatisfactory,
                         status_auto_close, status_trigger,))
         except Exception as e:
-            print(f"[MODEL ERROR] Failed to auto-update issue statuses: {e}")
+            raise RuntimeError ("[MODEL ERROR] Failed to auto-update issue statuses") from e
 

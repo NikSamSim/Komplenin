@@ -12,7 +12,10 @@ class SupportVoteDao(BaseDao):
                 VALUES
                             (?, ?)
                 """
-        self.execute(query, (record["user_id"], record["issue_report_id"],))
+        try:
+            self.execute(query, (record["user_id"], record["issue_report_id"],))
+        except Exception as e:
+            raise RuntimeError("Failed create support vote") from e
     
     def delete(self, user_id : int, issue_report_id : int):
         query = """
@@ -20,5 +23,8 @@ class SupportVoteDao(BaseDao):
                 WHERE       "user_id" = ?
                 AND         "issue_report_id" = ?
                 """
-        self.execute(query, (user_id, issue_report_id,))
+        try:
+            self.execute(query, (user_id, issue_report_id,))
+        except Exception as e:
+            raise RuntimeError("Failed delete support vote") from e
         

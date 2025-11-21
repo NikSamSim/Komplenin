@@ -1,7 +1,7 @@
 from .base_entity import BaseEntity
 class User(BaseEntity):
     def __init__(self, record : dict):
-        record = dict(record) # Prevent possible empty value
+        record = dict(record)
         self.__id = record.get("id")
         self.__national_id = record.get("national_id")
         self.__government_id = record.get("government_id")
@@ -59,6 +59,20 @@ class User(BaseEntity):
             "role" : self.__role,
             "image_path" : self.__image_path,
             "is_registered" : self.__is_registered
+        }
+    
+    def to_api_dict(self) -> dict:
+        return {
+            "id": self.__id,
+            "national_id": self.__national_id,
+            "government_id": self.__government_id,
+            "mother_name": self.__mother_name,
+            "family_card_id": self.__family_card_id,
+            "name": self.__name,
+            "password": self.__password,
+            "role": self.__role,
+            "image_path": self.__image_path,
+            "is_registered": self.__is_registered,
         }
 
 

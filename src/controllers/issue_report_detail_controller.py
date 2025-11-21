@@ -1,3 +1,5 @@
+from exceptions.app_exceptions import *
+
 # Entities
 from models.entities.issue_report import IssueReport
 from models.entities.comment import Comment
@@ -8,105 +10,175 @@ from issue_report_status_controller import IssueReportStatusController
 from support_vote_controller import SupportVoteController
 from solution_vote_controller import SolutionVoteController
 
-def IssueReportDetailController():
+class IssueReportDetailController():
 
     def government_update_status_options():
-        """
-        Mengembalikan pilihan update status oleh pemerintah
-
-        TODO:
+        # Mengembalikan pilihan update status oleh pemerintah
         return ['sedang diverifikasi', 'terverifikasi tidak valid', 'diteruskan ke dinas terkait',
                 'dalam pengerjaan', 'solusi telah diimplementasikan']
-        """
     
-    def get_issue_report_detail(issue_report_id :int) -> IssueReport:
-        """
-        Mengambil detail suatu issue report secara lengkap
-
-        TODO:
-        1. panggil dari issue report controller bagian detail
-        """
+    def get_issue_report_detail(issue_report_id :int) -> dict:
+        # Mengambil detail suatu issue report secara lengkap
+        try:
+            issue_report = IssueReportController.get_issue_report_detail(issue_report_id)
+            return {"ok" : True, "status" : 200, "issue_report" : issue_report.to_api_dict()}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
     
-    def get_comments(issue_report_id : int) -> list[Comment]:
-        """
-        Mengambil semua comment dari suatu issue_report
+    def get_comments(issue_report_id : int) -> dict:
+        # Mengambil semua comment dari suatu issue_report
+        try:
+            comments = CommentController.get_all_comment_by_issue_report_id(issue_report_id)
+            return {"ok" : True, "status" : 200, "comments" : [comment.to_api_dict() for comment in comments]}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
 
-        TODO:
-        1. panggil dari comment_controller get_allcomment_by_issue_report_id
-        """
     
-    def submit_comment(issue_report : IssueReport, content :str) -> dict:
-        """
-        Menambahkan comment
+    def submit_comment(issue_report_id : int, content :str) -> dict:
+        # Menambahkan comment
+        try:
+            current_issue_report = IssueReportController.get_issue_report_detail(issue_report_id)
+            new_comment = CommentController.create_comment(current_issue_report, content)
+            current_issue_report.set_comment_count(current_issue_report.get_comment_count() + 1)
+            return {"ok" : True, "status" : 200, "issue_report" : current_issue_report.to_api_dict(), "new_comment" : new_comment.to_api_dict()}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
 
-        TODO:
-        1. panggil dari commennt controller create_comment
-        2. perbarui attribut issue report bagian jumlah komen apakah jadi bertambah atau tidak
-        3. return {
-            issue_report : issue_report
-            new_comment : object comment yang udah dibuat
-            }
-
-        NOTES:
-        fungsi ini mengembalikan comment agar nanti bisa langsung ditambahin
-        di view tanpa harus query ulang seluruhnya
-        """
     
-    def remove_comment(issue_report : IssueReport, comment : Comment) -> dict:
-        """
-        Menghapus comment
-        TODO:
-        1. panggil dari comment controller delete_comment
-        2. perbarui attribut issue report jumlah komen apakah berhasil delete atau engga
-        3. return {
-            issue_report setelah upaya hapus comment
-            sukses/ga remove comment (boolean)
-            }
-
-        NOTES:
-        """
+    def remove_comment(comment_id : int) -> dict:
+        # Menghapus comment
+        try:
+            comment = CommentController.get_comment_by_id(comment_id)
+            current_issue_report = IssueReportController.get_issue_report_detail(comment.get_issue_report_id())
+            CommentController.delete_comment(current_issue_report)
+            current_issue_report.set_comment_count(current_issue_report.get_comment_count() - 1)
+            return {"ok" : True, "status" : 200, "issue_report" : current_issue_report.to_api_dict()}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
     
-    def toggle_support_vote(issue_report : IssueReport) -> IssueReport:
-        """
-        Memproses perubahan setelah button support vote ditekan
-
-        TODO:
-        1. panggil dari support vote controller dan langsung return hasilnya
-        """
+    def toggle_support_vote(issue_report_id) -> dict:
+        # Memproses perubahan setelah button support vote ditekan
+        try:
+            current_issue_report = IssueReportController.get_issue_report_detail(issue_report_id)
+            return {"ok" : True, "status" : 200, "issue_report" : SupportVoteController.support_vote_toggle(current_issue_report).to_api_dict()}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
     
-    def up_vote_solution_vote(issue_report : IssueReport) -> IssueReport:
-        """
-        Memproses perubahan setelah button up vote solution vote ditekan
+    def up_vote_solution_vote(issue_report_id : int) -> dict:
+        # Memproses perubahan setelah button up vote solution vote ditekan
+        try:
+            current_issue_report = IssueReportController.get_issue_report_detail(issue_report_id)
+            return {"ok" : True, "status" : 200, "issue_report" : SolutionVoteController.solution_vote_toggle(current_issue_report, 1).to_api_dict()}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
 
-        TODO:
-        1. panggil solution vote controller solution_vote_toggle(issue_report, 1)
-
-        NOTES:
-        1 berarti pengguna menekan up vote
-        """
-
-    def down_vote_solution_vote(issue_report : IssueReport) -> IssueReport:
-        """
-        Memproses perubahan setelah button up vote solution vote ditekan
-
-        TODO:
-        1. panggil solution vote controller solution_vote_toggle(issue_report, -1)
-
-        NOTES:
-        1 berarti pengguna menekan down vote
-        """
+    def down_vote_solution_vote(issue_report_id : int) -> dict:
+        # Memproses perubahan setelah button up vote solution vote ditekan
+        try:
+            current_issue_report = IssueReportController.get_issue_report_detail(issue_report_id)
+            return {"ok" : True, "status" : 200, "issue_report" : SolutionVoteController.solution_vote_toggle(current_issue_report, -1).to_api_dict()}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
     
-    def remove_issue_report(issue_report : IssueReport):
-        """
-        Menghapus Issue Report
+    def remove_issue_report(issue_report_id : int):
+        # Menghapus Issue Report
+        try:
+            IssueReportController.delete_issue_report(issue_report_id)
+            return {"ok" : True, "status" : 200, "message" : "Laporan masalah berhasil dihapus!"}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
+        
+    def edit_issue_report(issue_report_id : int, **new_value):
+        try:
+            issue_report = IssueReportController.update_issue_report(issue_report, new_value)
+            return {"ok": True, "status": 200, "issue_report" : issue_report.to_api_dict(),"message": "Laporan berhasil diperbarui"}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
 
-        TODO:
-        1. panggil delete issue report di issue_report_controller
-        """
-
-    def change_issue_report_status(issue_report : IssueReport):
-        """
-        Mengubah status
-        TODO:
-        1. panggil create_issue_report_status
-        """
+    def change_issue_report_status(issue_report_id, status : str) -> dict:
+        # Mengubah status
+        try:
+            current_issue_report = IssueReportController.get_issue_report_detail(issue_report_id)
+            return {"ok" : True, "status" : 200, "issue_report" : IssueReportStatusController.create_issue_report_status(current_issue_report, status).to_api_dict()}
+        except ValueError as e:
+            return {"ok": False, "status": 400, "message": str(e)}
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except BusinessLogicError as e:
+            return {"ok": False, "status": 422, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
