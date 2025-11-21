@@ -12,8 +12,11 @@ class CommentDao(BaseDao):
                 VALUES
                         (?, ?, ?, ?)
                 """
-        self.execute(query, (record["user_id"],record["issue_report_id"], record["upload_time"], record["content"],))
-
+        try:
+            self.execute(query, (record["user_id"],record["issue_report_id"], record["upload_time"], record["content"],))
+        except Exception as e:
+            raise RuntimeError("Failed to delete issue report") from e
+        
     # delete a comment
     def delete(self, comment_id :int, current_user_id : int):
         query = """
@@ -21,7 +24,21 @@ class CommentDao(BaseDao):
                 WHERE "id" = ?
                 AND "user_id" = ?
                 """
-        self.execute(query, (comment_id, current_user_id,))
+        try:
+            self.execute(query, (comment_id, current_user_id,))
+        except Exception as e:
+            raise RuntimeError("Failed to delete issue report") from e
+    
+    def get_comment_by_id(self, comment_id : int) -> Comment:
+        query = """
+                SELECT *
+                FROM   "comments"
+                WHERE  "id" = ?
+                """
+        try:
+            self.execute(query, (comment_id,))
+        except Exception as e:
+            raise RuntimeError("Failed to get comment") from e
 
     # get all comment on a certain issue report
     def get_all_comment_by_issue_report_id(self, issue_report_id : int) -> list[Comment]:
