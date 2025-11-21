@@ -49,4 +49,6 @@ class CommentController:
         AuthorizationController.require_role("citizen")
         user = SessionController.get_user()
         return CommentDao.get_all_comment_by_current_user(user.get_id())
-        
+    
+    def get_comment_by_id(comment_id : int) -> Comment:
+        return CommentDao.get_comment_by_id(comment_id)

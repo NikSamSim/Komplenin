@@ -1,12 +1,26 @@
-from exceptions.app_exceptions import AuthenticationError
+from exceptions.app_exceptions import AuthenticationError, AuthorizationError
 
 from models.dao.user_dao import UserDao
 from models.entities.user import User
 from session_controller import SessionController
 from authorization_controller import AuthorizationController
 
+from pathlib import Path
+from PIL import Image
+import os
 class AuthenticationController:
-    def login_as_citizen(national_id : str, password : str):
+
+    def cancel_registration() -> dict:
+        # Diperlukan ketika user berhasil validasi data registrasi lalu lanjut membuat password tapi dibatalkan
+        SessionController.clear_pending_registration()
+        return {"ok": True, "status" : 200}
+
+    def cancel_forget_password() -> dict:
+        # Diperlukan ketika user berhasil validasi data forget password lalu lanjut membuat password baru tapi dibatalkan
+        SessionController.clear_pending_forget_password()
+        return {"ok": True, "status" : 200}
+
+    def login_as_citizen(national_id : str, password : str) -> dict:
         # Memproses upaya login sebagai citizen
         try:
             if SessionController.get_user() is not None:
@@ -35,7 +49,7 @@ class AuthenticationController:
         except Exception as e:
             return {"ok" : False, "status" : 500, "message" : str(e)}
 
-    def login_as_government(government_id : str, password : str):
+    def login_as_government(government_id : str, password : str) -> dict:
         # Memproses upaya login sebagai citizen
         try:
             if SessionController.get_user() is not None:
@@ -58,31 +72,7 @@ class AuthenticationController:
             return {"ok" : False, "status" : 401, "message" : str(e)}
         except Exception as e:
             return {"ok" : False, "status" : 500, "message" : str(e)}
-
-    def validate_registration(name : str, national_id : str, family_card_id : str, mother_name : str):
-        # Memproses upaya registrasi (aktivasi akun)
-        try:
-            if SessionController.get_user() is not None:
-                raise AuthenticationError("Anda masih login saat ini, silahkan logout terlebih dahulu")
-            
-            user = UserDao.find_user_by_national_id(national_id)
-            
-            if not name or not national_id or not family_card_id or not mother_name:
-                raise ValueError("Government ID ataupun Password tidak lengkap")
-
-            if not user or user.get_family_card_id() != family_card_id or user.get_mother_name() != mother_name or name != user.get_name():
-                raise AuthenticationError("Terdapat ketidaksesuaian data pengguna")
-            
-            if user.get_is_registered():
-                raise AuthenticationError("User sudah registrasi (aktivasi), tidak perlu registrasi (aktivasi) lagi")
-            return {"ok" : True, "status" : 200, "message" : "Data Pengguna Sesuai, Silahkan Melanjutkan Proses Pembuatan Password"}
-        except ValueError as e:
-            return {"ok" : False, "status": 400, "message" : str(e)}
-        except AuthenticationError as e:
-            return {"ok" : False, "status" : 401, "message" : str(e)}
-        except Exception as e:
-            return {"ok" : False, "status" : 500, "message" : str(e)}
-
+        
     def logout() -> dict:
         # Memproses upaya logout
         if SessionController.get_user() is None:
@@ -91,63 +81,167 @@ class AuthenticationController:
         SessionController.logout()
         return {"ok": True, "status": 200, "message": "Logout berhasil"}
 
-    def validate_forget_password(national_id : str, mother_name : str) -> User:
+    def validate_registration(name : str, national_id : str, family_card_id : str, mother_name : str):
+        # Memproses upaya registrasi (aktivasi akun)
+        try:
+            if SessionController.get_user() is not None:
+                raise AuthenticationError("Anda masih login saat ini, silahkan logout terlebih dahulu")
+            
+            if not name or not national_id or not family_card_id or not mother_name:
+                raise ValueError("Isi data secara lengkap!")
+            
+            user = UserDao.find_user_by_national_id(national_id)
+            
+            if not user or user.get_family_card_id() != family_card_id or user.get_mother_name() != mother_name or name != user.get_name():
+                raise AuthenticationError("Terdapat ketidaksesuaian data pengguna")
+            
+            if user.get_is_registered():
+                raise AuthenticationError("User sudah registrasi (aktivasi), tidak perlu registrasi (aktivasi) lagi")
+            SessionController.set_pending_registration(user)
+            return {"ok" : True, "status" : 200, "message" : "Data Pengguna Sesuai, Silahkan Melanjutkan Proses Pembuatan Password"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
+
+    def update_password_after_registration_validation(new_password : str, validasi_new_password : str) -> dict:
+        # Mengganti password dari forget password
+        try:
+            if not new_password or not validasi_new_password:
+                raise ValueError("Isi data secara lengkap!")
+            
+            user = SessionController.get_pending_registration()
+
+            if new_password != validasi_new_password:
+                raise AuthenticationError("Password Baru Anda Tidak Sesuai")
+            
+            user.set_password(new_password)
+
+            UserDao.update(user)
+
+            SessionController.clear_pending_registration()
+            return {"ok" : True, "status" : 200, "message" : "Password Anda Berhasil Diganti!"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
+        
+    def update_password_from_profile(old_password : str, new_password : str, validasi_new_password : str) -> dict:
+        # Mengganti password dari profile
+        try:
+            if not old_password or not new_password or not validasi_new_password:
+                raise ValueError("Isi data secara lengkap!")
+            
+            user = SessionController.get_user()
+
+            if user.get_password() != old_password:
+                raise AuthenticationError("Password Lama Anda Tidak Sesuai!")
+            
+            if new_password != validasi_new_password:
+                raise AuthenticationError("Password Baru Anda Tidak Sesuai")
+            
+            user.set_password(new_password)
+
+            UserDao.update(user)
+            return {"ok" : True, "status" : 200, "message" : "Password Anda Berhasil Diganti!"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
+    
+    def update_password_from_forget_password(new_password : str, validasi_new_password : str) -> dict:
+        # Mengganti password dari forget password
+        try:
+            if not new_password or not validasi_new_password:
+                raise ValueError("Isi data secara lengkap!")
+            
+            user = SessionController.get_pending_forget_password()
+
+            if new_password != validasi_new_password:
+                raise AuthenticationError("Password Baru Anda Tidak Sesuai")
+            
+            user.set_password(new_password)
+
+            UserDao.update(user)
+
+            SessionController.clear_pending_forget_password()
+            return {"ok" : True, "status" : 200, "message" : "Password Anda Berhasil Diganti!"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
+        
+
+    def validate_forget_password(national_id : str, mother_name : str) -> dict:
+        try:
         # Memproses verifikasi ketika akan mengganti password
+            if not national_id or not mother_name:
+                raise ValueError("Isi data secara lengkap!")
+            
+            user = UserDao.find_user_by_national_id(national_id)
 
-        # TODO:
-        # 1. Cari di database user dengan parameter national_id
-        # 2. cek apakah mother_name benar atau tidak
-        # """
-        user = UserDao.find_user_by_national_id(national_id)
-        if not user:
-            raise ValueError("Tidak terdapat user dengan national_id tersebut")
-        
-        if user.get_mother_name() != mother_name:
-            raise ValueError("Mother name anda salah")
-        
-        return user
-
-    def create_password(user : User, password : str, validasi_password : str):
-        """
-        Memproses pembuatan password (baik ketika pertama kali maupun ketika forget password)
-
-        TODO:
-        1. Validasi password dan validasi_password sama atau engga
-        2. Set password di user jadi password
-        3. Update di database pakai update dengan parameter user yang passwordnya telah diganti
-        """
-        if password != validasi_password:
-            raise ValueError("Password-password anda tidak sesuai")
-        
-        user.set_password(password)
-
-        UserDao.update(user)
-
-    # Sebenarnya bisa langsung pake current user :/?
+            if not user or user.get_mother_name() != mother_name:
+                raise AuthenticationError("Tidak terdapat user dengan data tersebut")
+            SessionController.set_pending_forget_password(user)
+            return {"ok" : True, "status" : 200, "message" : "Data Valid, Silahkan Lanjut Membuat Password Baru"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
     
-    def get_current_user_profile() -> User:
-        """
-        Memproses pengambilan data ketika akan menampilkan user di page profile
+    def get_current_user_profile() -> dict:
+        try:
+            AuthorizationController.require_role("citizen")
+            user = SessionController.get_user()
+        except AuthorizationError as e:
+            return {"ok" : False, "status" : 403, "message" : str(e)}
+        return {"ok" : True, "status" : 200, "user" : user.to_api_dict()}
 
-        TODO:
-        1. Validasi role yang boleh pakai ini (pakai authorization controller)
-        2. Pakai session untuk dapatin current_user
-        """
-        AuthorizationController.require_role("citizen")
-        return SessionController.get_user()
+    def update_profile_picture(selected_file) -> dict:
+        # Memproses pergantian profile picture
+        try:
+            AuthorizationController.require_role("citizen", "government")
 
-    def update_profile_picture(selected_file):
-        """
-        Memproses perubahan profile picture
+            user = SessionController.get_user()
 
-        TODO:
-        1. Validasi format selected_file
-        2. Pakai session untuk dapatin current_user
-        3. Siapkan file path dan nama file
-            format : <user_id>.jpg
-            tempat penyimapanan : di database/images/profile_pictures
-        4. Set image_path user yang didapatkan pada poin 2 dengan image_path baru
-        5. update user di database
-        """
-    
+            if user is None:
+                raise AuthenticationError("User tidak ditemukan")
+            
+            if not selected_file:
+                raise ValueError("Pastikan Anda melampirkan file")
+            
+            with Image.open(selected_file) as img:
+                img.load()
+
+                resized = img.resize((200, 200))
+
+                profile_pictures_images_dir = Path("../database/images/profile_pictures/")
+                if not os.path.exists(profile_pictures_images_dir):
+                    os.makedirs(profile_pictures_images_dir)
+
+                image_filename = f"{user.get_id()}.jpg"
+                img_path = profile_pictures_images_dir / image_filename
+
+                resized.save(img_path, format="JPEG")
+            user.set_image_path(str(img_path))
+            UserDao.update(user)
+            return {"ok" : True, "status" : 200, "message" : "Profile Picture Anda Berhasil Diganti"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except AuthorizationError as e:
+            return {"ok" : False, "status" : 403, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
 
