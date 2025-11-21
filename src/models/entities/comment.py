@@ -2,7 +2,7 @@ from datetime import datetime
 from .base_entity import BaseEntity
 class Comment(BaseEntity):
     def __init__(self, record : dict):
-        record = dict(record) # Prevent possible empty value
+        record = dict(record)
         self.__id = record.get("id")
         self.__user_id = record.get("user_id")
         self.__issue_report_id = record.get("issue_report_id")
@@ -19,6 +19,19 @@ class Comment(BaseEntity):
             "issue_report_id" : self.__issue_report_id,
             "upload_time" : self.__upload_time,
             "content" : self.__content
+        }
+    
+    def to_api_dict(self) -> dict:
+        return {
+            "id": self.__id,
+            "user_id": self.__user_id,
+            "issue_report_id": self.__issue_report_id,
+            "upload_time": self.__upload_time.isoformat(),
+            "content": self.__content,
+
+            # extra
+            "sender_name": self.__sender_name,
+            "sender_profile_picture": self.__sender_profile_picture,
         }
     
     def validate(self):

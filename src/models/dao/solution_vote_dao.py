@@ -12,7 +12,10 @@ class SolutionVoteDao(BaseDao):
                 VALUES
                             (?, ?, ?)
                 """
-        self.execute(query, (record["user_id"], record["issue_report_id"], record["vote_type"],))
+        try:
+            self.execute(query, (record["user_id"], record["issue_report_id"], record["vote_type"],))
+        except Exception as e:
+            raise RuntimeError("Failed to create solution vote") from e
     
     def update(self, solution_vote : SolutionVote):
         solution_vote.validate_update()
@@ -23,8 +26,11 @@ class SolutionVoteDao(BaseDao):
                 WHERE  "user_id" = ?
                 AND    "issue_report_id" = ?
                 """
-        self.execute(query, (record["user_id"], record["issue_report_id"],
-                           record["vote_type"], record["user_id"], record["issue_report_id"]))
+        try:
+            self.execute(query, (record["user_id"], record["issue_report_id"],
+                            record["vote_type"], record["user_id"], record["issue_report_id"]))
+        except Exception as e:
+            raise RuntimeError("Failed to update solution vote") from e
 
 
     def delete(self, user_id : int, issue_report_id : int):
@@ -33,5 +39,8 @@ class SolutionVoteDao(BaseDao):
                 WHERE       "user_id" = ?
                 AND         "issue_report_id" = ?
                 """
-        self.execute(query, (user_id, issue_report_id,))
+        try:
+            self.execute(query, (user_id, issue_report_id,))
+        except Exception as e:
+            raise RuntimeError("Failed to delete solution vote") from e
         

@@ -111,7 +111,7 @@ for i in range (30):
     if not os.path.exists(issue_reports_images_dir):
         os.makedirs(issue_reports_images_dir)
 
-    image_filename = f"{uuid.uuid4()}_{upload_time.strftime("%Y%m%d_%H%M%S")}.jpg"
+    image_filename = f"{uuid.uuid4()}_{upload_time.strftime('%Y%m%d_%H%M%S')}.jpg"
     image_path = issue_reports_images_dir / image_filename
     image.save(image_path)
 
