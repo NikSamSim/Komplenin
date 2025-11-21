@@ -1,116 +1,158 @@
 from exceptions.app_exceptions import *
-
+from issue_report_status_controller import IssueReportStatusController
 from models.dao.issue_report_dao import IssueReportDao
 from models.entities.issue_report import IssueReport
 from session_controller import SessionController
+from authorization_controller import AuthorizationController
 import uuid
-
+from PIL import Image
+from datetime import datetime
+from pathlib import Path
+import os
 
 class IssueReportController:
 
     def issue_report_category_options():
-        """
-        Mengembalikan pilihan category yang dapat dipilih oleh user
-        TODO:
-        1. return ini
+        # Mengembalikan pilihan category yang dapat dipilih oleh user
         return ['fasilitas umum', 'lingkungan', 'lalu lintas',
                 'transportasi', 'administrasi', 'lainnya']
-        """
 
-    def create_issue_report(title : str, category : str, description : str, location : str, selected_file):
-        """
-        Memproses pembuatan issue report
-        TODO:
-        1. Validasi role yang boleh pakai ini (pakai authorization controller)
-        2. validasi title, category, description, location
-        3. validasi selected_file pakai fungsi validate_issue_report_image
-        ----- ketika validasinya aman semua
-        4. pakai session untuk dapat current_user
-        5. siapin datetime (dipakai untuk penamaan file maupun perlu ketika create di database)
-        6. siapin path image dan simpan image
-            tempat penyimpanan   : database/images/issue_reports
-            format               : <uuid>_<upload_time>.jpg
-            contoh waktu seeding : image_filename = f"{uuid.uuid4()}_{upload_time.strftime("%Y%m%d_%H%M%S")}.jpg"
-        7. create issue report di database
-        8. panggil juga create_initial_status di issue_report_status_controller
+    def create_issue_report(title : str, category : str, description : str, location : str, selected_file) -> dict:
+        try:
+            AuthorizationController.require_role("citizen")
+            if not title or not category or not description or not location or not selected_file:
+                raise ValueError("Lengkapi seluruh data yang diminta")
+            
+            user = SessionController.get_user()
+            now = datetime.now()
+
+            with Image.open(selected_file) as img:
+                img.load()
+                resized = img.resize((200, 200))
+                issue_reports_images_dir = Path("../database/images/issue_reports/")
+                if not os.path.exists(issue_reports_images_dir):
+                    os.makedirs(issue_reports_images_dir)
+                image_filename = f"{uuid.uuid4()}_{now.strftime('%Y%m%d_%H%M%S')}.jpg"
+                img_path = issue_reports_images_dir / image_filename
+
+                resized.save(img_path, format="JPEG")
+            issue_report_dictionary = {
+                "user_id" : user.get_id(),
+                "title" : title,
+                "description" : description,
+                "category" : category,
+                "location" : location,
+                "upload_time" : now,
+                "image_path" : str(img_path)
+            }
+            issue_report = IssueReport(issue_report_dictionary)
+            IssueReportDao.create(issue_report)
+            IssueReportStatusController.create_initial_status(issue_report)
+            return {"ok" : True, "status" : 200, "message" : "Laporan Berhasil Dibuat"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except AuthorizationError as e:
+            return {"ok" : False, "status" : 403, "message" : str(e)}
+        except BusinessLogicError as e:
+            return {"ok" : False, "status" : 422, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
         
-        """
 
-    def __validate_issue_report_image(selected_file):
-        """
-        Memproses validasi issue_report_image
+        
 
-        TODO:
-        1. validasi ekstensi file
-        2. validasi ukuran file
-        """
+    def update_issue_report(issue_report_id : int, **new_value) -> IssueReport:
+        # Mengubah issue report
+        # caller pakai : title : str, category : str, description : str, location : str, selected_file
+        AuthorizationController.require_role("citizen")
+        current_user = SessionController.get_user()
+        issue_report = IssueReportDao.get_detail(issue_report_id, current_user.get_id())
 
-    def update_issue_report(issue_report_id : int, **new_value):
-        """
-        Mengubah sejumlah detail dari laporan
+        if current_user.get_id() != issue_report.get_user_id():
+            raise AuthorizationError("Anda tidak memiliki hak mengubah laporan ini")
+        
+        if not issue_report.is_updateable_or_deletable_by_citizen():
+            raise BusinessLogicError("Laporan tidak dapat diedit lagi")
+        
+        updated_fields = {}
+        now = datetime.now()
+        for key, value in new_value.items():
+            if not value:
+                continue
+            
+            if key == "selected_file":
+                with Image.open(value) as img:
+                    img.load()
+                    resized = img.resize((200, 200))
+                    issue_reports_images_dir = Path("../database/images/issue_reports/")
+                    if not os.path.exists(issue_reports_images_dir):
+                        os.makedirs(issue_reports_images_dir)
+                    image_filename = f"{uuid.uuid4()}_{now.strftime('%Y%m%d_%H%M%S')}.jpg"
+                    img_path = issue_reports_images_dir / image_filename
 
-        TODO:
-        1. pakai session ambil current_user
-        2. cek apakah user_id issue_report = current_user
-        3. Validasi apakah status saat ini masih ngizinin ubah issue report atau engga (cuma bisa kalo status = 'diterima')
-        4. cek bagian mana aja yang berubah
-        5. update database
+                    resized.save(img_path, format="JPEG")
+                updated_fields["image_path"] = str (img_path)
+                continue
+            # Bandingin yg skrg sama yg baru
+            getter_name = f"get_{key}"
+            if not hasattr(issue_report, getter_name):
+                continue
 
-        NOTES:
-        hati-hati kalo imagenya berubah, perlu divalidasi juga :)
-        """
+            getter = getattr(issue_report, getter_name)
+            current_value = getter()
+            if current_value != value:
+                updated_fields[key] = value
+
+
+        if not updated_fields:
+            return {"ok": True, "status": 200, "message": "Tidak ada perubahan data"}
+
+        for key, value in updated_fields.items():
+            setter = getattr(issue_report, f"set_{key}")
+            setter(value)
+        
+        IssueReportDao.update(issue_report)
+
     
     def delete_issue_report(issue_report_id : int):
-        """
-        Menghapus laporan
-
-        TODO:
-        1. pakai session ambil current_user
-        2. cek apakah user_id issue_report = current_user
-        3. Validasi apakah status saat ini masih ngizinin delete issue report atau engga 
-        4. delete di database
-        """
+        # Menghapus laporan
+        AuthorizationController("citizen")
+        user = SessionController.get_user()
+        issue_report = IssueReportDao.get_detail(issue_report_id, user.get_id())
+        if user.get_id() != issue_report.get_user_id():
+            raise BusinessLogicError("Anda hanya dapat menghapus laporan anda sendiri")
+        if not issue_report.is_updateable_or_deletable_by_citizen():
+            raise BusinessLogicError("Laporan sudah tidak dapat dihapus lagi")
+        IssueReportDao.delete(issue_report_id, user.get_id())
 
     def get_issue_report_detail(issue_report_id : int) -> IssueReport:
-        """
-        Mengambil detail issue_report
-
-        TODO:
-        1. ambil current_user pakai session
-        2. cari di database dengan parameter issue_report_id dan juga id dari current_user
-        """
+        # Mengambil detail issue_report
+        user = SessionController.get_user()
+        if user is None:
+            return IssueReportDao.get_detail(issue_report_id, -1) # symbolize guest
+        return IssueReportDao.get_detail(issue_report_id, user.get_id())
+    
     
     def get_all_issue_reports() -> list[IssueReport]:
-        """
-        Mengambil semua issue report
-        TODO:
-        1. ambil current user pakai session
-        2. cari di database dengan parameter current_user id
-        """
+        # Mengambil semua issue report
+        user = SessionController.get_user()
+        if user is None:
+            return IssueReportDao.get_all(-1) # symbolize guest
+        return IssueReportDao.get_all(user.get_id())
 
     def get_all_uploaded_issue_reports_by_current_user() -> list[IssueReport]:
-        """
-        Mengambil semua issue report yang pernah di-upload user bersangkutan
-        TODO:
-        1. validasi role yang boleh pakai ini
-        2. Ngambil current user dari session
-        3. cari di database dengan parameter current_user id
-        """
+        # Mengambil semua issue report yang pernah di-upload user bersangkutan
+        AuthorizationController("citizen")
+        return IssueReportDao.get_all_uploaded_by_current_user(SessionController.get_user().get_id())
 
     def get_all_support_voted_issue_reports_by_current_user() -> list[IssueReport]:
-        """
-        Mengambil semua issue report yang pernah di-support vote user bersangkutan
-        TODO:
-        1. validasi role yang boleh pakai ini
-        2. Ngambil current user dari session
-        3. cari di database dengan parameter current_user id
-        """
+        # Mengambil semua issue report yang pernah di-support vote user bersangkutan
+        AuthorizationController("citizen")
+        return IssueReportDao.get_all_support_voted_by_current_user(SessionController.get_user().get_id())
 
     def get_all_solution_voted_by_current_user() -> list[IssueReport]:
-        """
-        Mengambil semua issue report yang pernah di-solution vote user bersangkutan
-        TODO:
-        1. validasi role yang boleh pakai ini
-        2. Ngambil current user dari session
-        3. cari di database dengan parameter current_user id
-        """
+        # Mengambil semua issue report yang pernah di-solution vote user bersangkutan
+        AuthorizationController("citizen")
+        return IssueReportDao.get_all_solution_voted_by_current_user(SessionController.get_user().get_id())
