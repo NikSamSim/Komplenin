@@ -4,8 +4,8 @@ from models.dao.support_vote_dao import SupportVoteDao
 from models.entities.support_vote import SupportVote
 from models.entities.issue_report import IssueReport
 
-from session_controller import SessionController
-from authorization_controller import AuthorizationController
+from controllers.session_controller import SessionController
+from controllers.authorization_controller import AuthorizationController
 
 class SupportVoteController:
     def support_vote_toggle(issue_report : IssueReport) -> IssueReport:

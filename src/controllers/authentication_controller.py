@@ -2,8 +2,8 @@ from exceptions.app_exceptions import AuthenticationError, AuthorizationError
 
 from models.dao.user_dao import UserDao
 from models.entities.user import User
-from session_controller import SessionController
-from authorization_controller import AuthorizationController
+from controllers.session_controller import SessionController
+from controllers.authorization_controller import AuthorizationController
 
 from pathlib import Path
 from PIL import Image
@@ -29,7 +29,7 @@ class AuthenticationController:
             if not national_id or not password:
                 raise ValueError("National ID ataupun Password tidak lengkap")
             
-            user = UserDao.find_user_by_national_id(national_id)
+            user = UserDao().find_user_by_national_id(national_id)
 
             if not user:
                 raise AuthenticationError("National ID atau Password Salah")
@@ -58,7 +58,7 @@ class AuthenticationController:
             if not government_id or not password:
                 raise ValueError("Government ID ataupun Password tidak lengkap")
             
-            user = UserDao.find_user_by_government_id(government_id)
+            user = UserDao().find_user_by_government_id(government_id)
 
             if not user or password != user.get_password():
                 raise AuthenticationError("Government ID atau Password Salah")
@@ -90,7 +90,7 @@ class AuthenticationController:
             if not name or not national_id or not family_card_id or not mother_name:
                 raise ValueError("Isi data secara lengkap!")
             
-            user = UserDao.find_user_by_national_id(national_id)
+            user = UserDao().find_user_by_national_id(national_id)
             
             if not user or user.get_family_card_id() != family_card_id or user.get_mother_name() != mother_name or name != user.get_name():
                 raise AuthenticationError("Terdapat ketidaksesuaian data pengguna")
@@ -119,7 +119,7 @@ class AuthenticationController:
             
             user.set_password(new_password)
 
-            UserDao.update(user)
+            UserDao().update(user)
 
             SessionController.clear_pending_registration()
             return {"ok" : True, "status" : 200, "message" : "Password Anda Berhasil Diganti!"}
@@ -146,7 +146,7 @@ class AuthenticationController:
             
             user.set_password(new_password)
 
-            UserDao.update(user)
+            UserDao().update(user)
             return {"ok" : True, "status" : 200, "message" : "Password Anda Berhasil Diganti!"}
         except ValueError as e:
             return {"ok" : False, "status": 400, "message" : str(e)}
@@ -168,7 +168,7 @@ class AuthenticationController:
             
             user.set_password(new_password)
 
-            UserDao.update(user)
+            UserDao().update(user)
 
             SessionController.clear_pending_forget_password()
             return {"ok" : True, "status" : 200, "message" : "Password Anda Berhasil Diganti!"}
@@ -186,7 +186,7 @@ class AuthenticationController:
             if not national_id or not mother_name:
                 raise ValueError("Isi data secara lengkap!")
             
-            user = UserDao.find_user_by_national_id(national_id)
+            user = UserDao().find_user_by_national_id(national_id)
 
             if not user or user.get_mother_name() != mother_name:
                 raise AuthenticationError("Tidak terdapat user dengan data tersebut")
@@ -234,7 +234,7 @@ class AuthenticationController:
 
                 resized.save(img_path, format="JPEG")
             user.set_image_path(str(img_path))
-            UserDao.update(user)
+            UserDao().update(user)
             return {"ok" : True, "status" : 200, "message" : "Profile Picture Anda Berhasil Diganti"}
         except ValueError as e:
             return {"ok" : False, "status": 400, "message" : str(e)}
