@@ -3,9 +3,9 @@ from exceptions.app_exceptions import *
 # Entities
 from models.entities.issue_report import IssueReport
 # Other controllers
-from issue_report_controller import IssueReportController
-from support_vote_controller import SupportVoteController
-from solution_vote_controller import SolutionVoteController
+from controllers.issue_report_controller import IssueReportController
+from controllers.support_vote_controller import SupportVoteController
+from controllers.solution_vote_controller import SolutionVoteController
 
 class IssueReportListController():
 

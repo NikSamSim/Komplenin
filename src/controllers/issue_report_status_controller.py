@@ -4,7 +4,7 @@ from models.dao.issue_report_status_dao import IssueReportStatusDao
 from models.entities.issue_report_status import IssueReportStatus
 from models.entities.issue_report import IssueReport
 from datetime import datetime
-from authorization_controller import AuthorizationController
+from controllers.authorization_controller import AuthorizationController
 
 class IssueReportStatusController():
     def create_initial_status(issue_report : IssueReport) -> None:
