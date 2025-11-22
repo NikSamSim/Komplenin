@@ -4,8 +4,8 @@ from models.dao.solution_vote_dao import SolutionVoteDao
 from models.entities.solution_vote import SolutionVote
 from models.entities.issue_report import IssueReport
 
-from session_controller import SessionController
-from authorization_controller import AuthorizationController
+from controllers.session_controller import SessionController
+from controllers.authorization_controller import AuthorizationController
 
 class SolutionVoteController:
     def solution_vote_toggle(issue_report : IssueReport, clicked_vote_type : int) -> IssueReport:
