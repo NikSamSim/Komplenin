@@ -117,7 +117,6 @@ class AuthView(ft.Container):
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        ft.Checkbox(label="Ingat Saya", label_style=TEXT_STYLE["p3"]),
                         ft.TextButton("Lupa Kata Sandi?", on_click=lambda e: self.change_state("forgot_1"))
                     ]
                 ),
