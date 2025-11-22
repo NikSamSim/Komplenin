@@ -31,6 +31,9 @@ class IssueReportCard(ft.Container):
         is_support_active=None,
         is_solution_up_active="",
         is_solution_down_active=None,
+        
+        # CALLBACKS
+        on_detail_click=None,
     ):
         super().__init__()
 
@@ -56,7 +59,10 @@ class IssueReportCard(ft.Container):
         )
 
         detail_button = ButtonBox(
-            text="Lihat Detail", width=180, radius=RADIUS["md"]
+            text="Lihat Detail", 
+            width=180, 
+            radius=RADIUS["md"],
+            on_click=on_detail_click if on_detail_click else None
         )
 
         # REACTIONS WITH ENABLE/DISABLE LOGIC
