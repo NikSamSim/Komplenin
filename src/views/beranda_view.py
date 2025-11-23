@@ -5,7 +5,7 @@ from views.components.button_profile import ProfileButton
 from theme import SPACING
 from views.components.issue_report_list_view import IssueReportListView
 
- # Buat contoh aja, nanti ada lebih banyak data yang diambil dari entitas
+# Buat contoh aja, nanti ada lebih banyak data yang diambil dari entitas
 sample_reports = [
     {
         "reporter": "Nama Pelapor",
@@ -25,16 +25,18 @@ sample_reports = [
     },
 ]
 
-
-def BerandaView(page):
-
-    return ft.Row(
-        expand=True,
-        spacing=0,
-        controls=[
+class BerandaView(ft.Row):
+    def __init__(self, page):
+        super().__init__()
+        self.page = page
+        self.expand = True
+        self.spacing = 0
+        
+        # Build the view
+        self.controls = [
             # =============== SIDEBAR ===============
             Sidebar("beranda"),
-
+            
             # =============== MAIN CONTENT AREA ===============
             ft.Container(
                 expand=True,
@@ -42,12 +44,10 @@ def BerandaView(page):
                     left=SPACING["lg"],
                     right=SPACING["md"],
                 ),
-
                 content=ft.Column(
                     expand=True,
                     spacing=SPACING["lg"],
                     controls=[
-
                         # ===== TOP BAR =====
                         ft.Row(
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -57,10 +57,8 @@ def BerandaView(page):
                                 ProfileButton(image_src=""),
                             ],
                         ),
-
-                        # ===== HALAMAN KONTEN =====
                         
-
+                        # ===== HALAMAN KONTEN =====
                         ft.Container(
                             expand=True,
                             content=IssueReportListView(sample_reports)
@@ -69,4 +67,3 @@ def BerandaView(page):
                 ),
             )
         ]
-    )

@@ -1,97 +1,20 @@
 import flet as ft
 from theme import *
-from views.auth_view import AuthView
-from views.activity_history_view import ActivityHistoryView
 from views.beranda_view import BerandaView
-from views.components.side_bar import Sidebar
-
 def main(page: ft.Page):
     page.title = "Komplenin"
-    page.padding = 0
-    page.bgcolor = BASE["white"]
-    
-    # Konfigurasi Font
+
     page.fonts = {
         "Poppins": "assets/fonts/Poppins-Regular.ttf",
-        "Poppins-Bold": "assets/fonts/Poppins-Bold.ttf",
         "Poppins-Medium": "assets/fonts/Poppins-Medium.ttf",
         "Poppins-SemiBold": "assets/fonts/Poppins-SemiBold.ttf",
+        "Poppins-Bold": "assets/fonts/Poppins-Bold.ttf",
     }
+
     page.theme = ft.Theme(font_family="Poppins")
-
-    def route_change(e):
-        page.views.clear()
-        
-        # --- ROUTE: LOGIN / AUTH ---
-        if page.route == "/" or page.route == "/login":
-            page.views.append(
-                ft.View(
-                    route="/",
-                    controls=[AuthView(page)],
-                    padding=0,
-                    bgcolor=BASE["white"]
-                )
-            )
-            
-        # --- ROUTE: RIWAYAT AKTIVITAS (KHUSUS WARGA) ---
-        elif page.route == "/issue_report_list":
-            page.views.append(
-                ft.View(
-                    route="/issue_report_list",
-                    controls=[
-                        ft.Row(
-                            expand=True,
-                            spacing=0,
-                            controls=[
-                                Sidebar(selected="riwayat"), 
-                                ft.Container(
-                                    expand=True,
-                                    padding=PADDING["md"],
-                                    bgcolor=NEUTRALS[100],
-                                    content=ActivityHistoryView(page)
-                                )
-                            ]
-                        )
-                    ],
-                    padding=0,
-                    bgcolor=BASE["white"]
-                )
-            )
-
-        # --- ROUTE: BERANDA (KHUSUS PEMERINTAH) ---
-        elif page.route == "/beranda":
-            page.views.append(
-                ft.View(
-                    route="/beranda",
-                    controls=[
-                        # Layout Sidebar + BerandaView
-                        ft.Row(
-                            expand=True,
-                            spacing=0,
-                            controls=[
-                                ft.Container(
-                                    expand=True,
-                                    padding=PADDING["md"],
-                                    content=BerandaView(page)
-                                )
-                            ]
-                        )
-                    ],
-                    padding=0,
-                    bgcolor=BASE["white"]
-                )
-            )
-        
-        page.update()
-
-    def view_pop(view):
-        page.views.pop()
-        top_view = page.views[-1]
-        page.go(top_view.route)
-
-    page.on_route_change = route_change
-    page.on_view_pop = view_pop
+    page.bgcolor = BASE["white"]
+    page.padding = PADDING["md"]  
     
-    page.go("/")
+    page.add(BerandaView(page))
 
-ft.app(target=main, assets_dir="assets")
+ft.app(target=main)
