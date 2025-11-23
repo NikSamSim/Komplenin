@@ -48,37 +48,20 @@ class IssueReportCard(ft.Container):
 
 
         # IMAGE
-        resolved_src = None
-        if image_src:
-            try:
-                p = Path(image_src)
-                if not p.exists():
-                    p = Path.cwd() / image_src
-                if p.exists():
-                    resolved_src = str(p.resolve())
-            except Exception:
-                resolved_src = None
-
-        if resolved_src:
-            image_content = ft.Image(src=resolved_src, fit=ft.ImageFit.COVER)
-            bg = None
-        else:
-            image_content = ft.Row(
-                alignment=ft.MainAxisAlignment.CENTER,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                controls=[
-                    ft.Icon(ft.Icons.IMAGE_NOT_SUPPORTED_ROUNDED, size=40, color=NEUTRALS[300])
-                ]
-            )
-            bg = NEUTRALS[200]
-
         image_box = ft.Container(
             width=280,
             height=140,
             border_radius=RADIUS["lg"],
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
-            bgcolor=bg,
-            content=image_content,
+            content=ft.Image(
+                src=image_src,
+                fit=ft.ImageFit.COVER,
+                error_content=ft.Container(
+                    bgcolor=NEUTRALS[200],
+                    alignment=ft.alignment.center,
+                    content=ft.Icon(ft.Icons.IMAGE_NOT_SUPPORTED_ROUNDED, size=40, color=NEUTRALS[300])
+                )
+            )
         )
 
         detail_button = ButtonBox(
