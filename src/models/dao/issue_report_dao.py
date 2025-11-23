@@ -191,6 +191,14 @@ class IssueReportDao(BaseDao):
                             AND "st1"."update_time" = "st2"."latest_update"
                         ) "latest_status"
                         ON "issue_reports"."id" = "latest_status"."issue_report_id"
+                
+                ORDER BY
+                    (support_vote_count * 3) +
+                    (comment_count * 2) +
+                    (solution_up_vote_count * 4) -
+                    solution_down_vote_count +
+                    (strftime('%s','now') - strftime('%s', upload_time)) * -0.0001
+                DESC
                 """
         try:
             rows = self.fetch_all(query, (current_user_id, current_user_id,))
