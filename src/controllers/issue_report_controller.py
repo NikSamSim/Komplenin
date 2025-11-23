@@ -146,6 +146,13 @@ class IssueReportController:
             return dao.get_all(-1) # symbolize guest
         return dao.get_all(user.get_id())
 
+    def get_all_issue_reports_filtered(search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
+        # Mengambil semua issue report dengan opsi filter / sort
+        user = SessionController.get_user()
+        dao = IssueReportDao()
+        uid = -1 if user is None else user.get_id()
+        return dao.get_all_with_filters(uid, search=search, sort=sort, category=category, status=status)
+
     def get_all_uploaded_issue_reports_by_current_user() -> list[IssueReport]:
         # Mengambil semua issue report yang pernah di-upload user bersangkutan
         # FIX: Typo Authorization diperbaiki (require_role)

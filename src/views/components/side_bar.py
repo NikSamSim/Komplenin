@@ -3,7 +3,7 @@ from flet import Icons
 from theme import *
 
 
-def Sidebar(selected="beranda", user_role="tamu"):
+def Sidebar(selected="beranda", user_role="tamu", page: object = None):
     # --- ITEM MENU ---
     def menu_item(icon, label, key):
         is_active = (selected == key)
@@ -43,6 +43,22 @@ def Sidebar(selected="beranda", user_role="tamu"):
             item.update()
 
         item.on_hover = on_hover
+        # navigation when clicked (if page provided)
+        route_map = {
+            "beranda": "/beranda",
+            "riwayat": "/issue_report_list",
+            "laporkan": "/issue_report_list",
+            "dasbor": "/beranda",
+        }
+
+        if page is not None and key in route_map:
+            def _on_click(e):
+                try:
+                    page.go(route_map[key])
+                except Exception:
+                    pass
+            item.on_click = _on_click
+
         return item
 
     if user_role == "pemerintah":

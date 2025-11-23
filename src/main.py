@@ -4,12 +4,16 @@ from views.auth_view import AuthView
 from views.activity_history_view import ActivityHistoryView
 from views.beranda_view import BerandaView
 from views.components.side_bar import Sidebar
+from controllers.authentication_controller import AuthenticationController
+from pathlib import Path
+
 
 def main(page: ft.Page):
     page.title = "Komplenin"
-    page.padding = 0
+    # Global padding for the whole app so sidebar and pages are consistently inset
+    page.padding = ft.padding.all(PADDING["md"])
     page.bgcolor = BASE["white"]
-    
+
     # Konfigurasi Font
     page.fonts = {
         "Poppins": "assets/fonts/Poppins-Regular.ttf",
@@ -21,7 +25,7 @@ def main(page: ft.Page):
 
     def route_change(e):
         page.views.clear()
-        
+
         # --- ROUTE: LOGIN / AUTH ---
         if page.route == "/" or page.route == "/login":
             page.views.append(
@@ -29,10 +33,10 @@ def main(page: ft.Page):
                     route="/",
                     controls=[AuthView(page)],
                     padding=0,
-                    bgcolor=BASE["white"]
+                    bgcolor=BASE["white"],
                 )
             )
-            
+
         # --- ROUTE: RIWAYAT AKTIVITAS (KHUSUS WARGA) ---
         elif page.route == "/issue_report_list":
             page.views.append(
@@ -43,18 +47,17 @@ def main(page: ft.Page):
                             expand=True,
                             spacing=0,
                             controls=[
-                                Sidebar(selected="riwayat"), 
+                                Sidebar(selected="riwayat", page=page),
                                 ft.Container(
                                     expand=True,
-                                    padding=PADDING["md"],
                                     bgcolor=NEUTRALS[100],
-                                    content=ActivityHistoryView(page)
-                                )
-                            ]
-                        )
+                                    content=ActivityHistoryView(page),
+                                ),
+                            ],
+                        ),
                     ],
-                    padding=0,
-                    bgcolor=BASE["white"]
+                    padding=page.padding,
+                    bgcolor=BASE["white"],
                 )
             )
 
@@ -69,19 +72,20 @@ def main(page: ft.Page):
                             expand=True,
                             spacing=0,
                             controls=[
+                                Sidebar(selected="beranda", page=page),
                                 ft.Container(
                                     expand=True,
-                                    padding=PADDING["md"],
-                                    content=BerandaView(page)
-                                )
-                            ]
-                        )
+                                    padding=ft.padding.only(left=PADDING["md"]),
+                                    content=BerandaView(page),
+                                ),
+                            ],
+                        ),
                     ],
-                    padding=0,
-                    bgcolor=BASE["white"]
+                    padding=page.padding,
+                    bgcolor=BASE["white"],
                 )
             )
-        
+
         page.update()
 
     def view_pop(view):
@@ -91,7 +95,20 @@ def main(page: ft.Page):
 
     page.on_route_change = route_change
     page.on_view_pop = view_pop
-    
-    page.go("/")
+
+    # Auto-login support: if file `storage/temp/auto_login.txt` exists and contains a national id,
+    # attempt an automatic login for convenience (development/testing).
+    try:
+        auto_file = Path("storage/temp/auto_login.txt")
+        if auto_file.exists():
+            nid = auto_file.read_text(encoding='utf-8').strip()
+            if nid:
+                AuthenticationController.login_as_citizen_auto(nid)
+    except Exception:
+        pass
+
+    # For testing, start directly at beranda
+    page.go("/beranda")
+
 
 ft.app(target=main, assets_dir="assets")

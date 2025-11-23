@@ -95,7 +95,8 @@ class IssueReport(BaseEntity):
             "title": self.__title,
             "description": self.__description,
             "category": self.__category,
-            "location": self.__location,
+            # Ensure location (alamat) is always a single line
+            "location": (self.__location.replace('\n', ' ').replace('\r', ' ') if isinstance(self.__location, str) else self.__location),
             "upload_time": self.__upload_time.isoformat(),
             "image_path": self.__image_path,
 

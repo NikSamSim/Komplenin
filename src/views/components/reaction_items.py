@@ -7,9 +7,9 @@ class ReactionItem(ft.Row):
     def __init__(
         self,
         icon,
-        enable=False,
+        state=False,
         count=0,
-        active=False,
+        on_click=None,
     ):
         super().__init__()
 
@@ -17,16 +17,16 @@ class ReactionItem(ft.Row):
         self.button = IconButton(
             icon=icon,
             size=20,
-            active=active,
-            disabled=not enable,
-            on_click=self._handle_click(active)
+            active=state,
+            disabled=False,
+            on_click=self._handle_click(on_click)
         )
 
         # === Count Text ===
         self.count_text = ft.Text(
             str(count),
             style=TEXT_STYLE["btn_md"],
-            color=self._resolve_color(enable),
+            color=self._resolve_color(state),
         )
 
         # === Layout ===
@@ -55,6 +55,9 @@ class ReactionItem(ft.Row):
 
             # Run callback if any
             if callback:
-                callback()
+                try:
+                    callback()
+                except Exception:
+                    pass
 
         return inner

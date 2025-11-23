@@ -31,6 +31,11 @@ class IssueReportCard(ft.Container):
         is_support_active=None,
         is_solution_up_active="",
         is_solution_down_active=None,
+        # callbacks
+        on_support=None,
+        on_comment=None,
+        on_solution_up=None,
+        on_solution_down=None,
     ):
         super().__init__()
 
@@ -65,6 +70,7 @@ class IssueReportCard(ft.Container):
             count=support_count,
             enable=can_support,
             active=is_support_active,
+            on_click=on_support,
         )
 
         comment_button = ReactionItem(
@@ -72,6 +78,7 @@ class IssueReportCard(ft.Container):
             count=comment_count,
             enable=can_comment,
             active=False,
+            on_click=on_comment,
         )
 
         solution_up = ReactionItem(
@@ -79,6 +86,7 @@ class IssueReportCard(ft.Container):
             count=solution_up_count,
             enable= can_solution_vote,
             active=is_solution_up_active,
+            on_click=on_solution_up,
         )
 
         solution_down = ReactionItem(
@@ -86,6 +94,7 @@ class IssueReportCard(ft.Container):
             count=solution_down_count,
             enable= can_solution_vote,
             active=  is_solution_down_active,
+            on_click=on_solution_down,
         )
 
         edit_delete_button = (

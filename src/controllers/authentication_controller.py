@@ -49,6 +49,35 @@ class AuthenticationController:
         except Exception as e:
             return {"ok" : False, "status" : 500, "message" : str(e)}
 
+    def login_as_citizen_auto(national_id : str) -> dict:
+        """
+        Convenience method to auto-login a registered citizen by national_id without password.
+        Intended for development/testing. Will only login if the user exists and is registered.
+        """
+        try:
+            if SessionController.get_user() is not None:
+                raise AuthenticationError("Anda masih login saat ini, silahkan logout terlebih dahulu")
+
+            if not national_id:
+                raise ValueError("National ID harus diisi")
+
+            user = UserDao().find_user_by_national_id(national_id)
+
+            if not user:
+                raise AuthenticationError("National ID tidak ditemukan")
+
+            if not user.get_is_registered():
+                raise AuthenticationError("User belum registrasi (aktivasi)")
+
+            SessionController.login(user)
+            return {"ok" : True, "status" : 200, "message" : f"Auto-login sebagai {user.get_role()} - {user.get_name()}"}
+        except ValueError as e:
+            return {"ok" : False, "status": 400, "message" : str(e)}
+        except AuthenticationError as e:
+            return {"ok" : False, "status" : 401, "message" : str(e)}
+        except Exception as e:
+            return {"ok" : False, "status" : 500, "message" : str(e)}
+
     def login_as_government(government_id : str, password : str) -> dict:
         # Memproses upaya login sebagai citizen
         try:

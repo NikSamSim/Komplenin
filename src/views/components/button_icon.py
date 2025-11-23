@@ -34,7 +34,9 @@ class IconButton(ft.Container):
         self.height = self.button_size
         self.border_radius = 9999
         self.padding = 0
+        # initialize base bgcolor and keep as reference for hover state
         self.bgcolor = self._bg_color()
+        self._base_bgcolor = self.bgcolor
         self.content = self.inner
 
         # ANIMATIONS
@@ -55,7 +57,14 @@ class IconButton(ft.Container):
         return NEUTRALS[400]          
 
     def _bg_color(self):
-        None
+        # return a sensible default background depending on state
+        if self.disabled:
+            return None
+        if self.active:
+            # subtle highlighted background when active
+            return ft.Colors.with_opacity(0.06, SECONDARY[500])
+        # default: transparent
+        return None
     
     def current_color(self):
         return self._icon_color()
@@ -71,7 +80,8 @@ class IconButton(ft.Container):
         if self.active:
             self.scale = 1.08 if is_hover else 1.00
             self.icon.color = SECONDARY[900]
-            self.bgcolor = self.__bg_color
+            # restore to base bgcolor when active
+            self.bgcolor = getattr(self, "_base_bgcolor", None)
         else:
             if is_hover:
                 self.icon.color = SECONDARY[900]    
