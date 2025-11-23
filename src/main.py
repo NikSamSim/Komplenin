@@ -98,17 +98,17 @@ def main(page: ft.Page):
 
     # Auto-login support: if file `storage/temp/auto_login.txt` exists and contains a national id,
     # attempt an automatic login for convenience (development/testing).
-    try:
-        auto_file = Path("storage/temp/auto_login.txt")
-        if auto_file.exists():
-            nid = auto_file.read_text(encoding='utf-8').strip()
-            if nid:
-                AuthenticationController.login_as_citizen_auto(nid)
-    except Exception:
-        pass
+    # try:
+    #     auto_file = Path("storage/temp/auto_login.txt")
+    #     if auto_file.exists():
+    #         nid = auto_file.read_text(encoding='utf-8').strip()
+    #         if nid:
+    #             AuthenticationController.login_as_citizen_auto(nid)
+    # except Exception:
+    #     pass
 
     # For testing, start directly at beranda
-    page.go("/beranda")
+    page.go("/")
 
 
 ft.app(target=main, assets_dir="assets")
