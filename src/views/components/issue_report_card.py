@@ -228,7 +228,7 @@ class IssueReportCard(ft.Container):
         self.bgcolor = "white"
         self.margin = ft.margin.only(top=12)
         self.border_radius = RADIUS["lg"]
-        self.shadow = SHADOWS["elevation_1"]
+        self.shadow = SHADOWS["elevation_1"]  
         self.padding = 24
 
         self.expand = True 
@@ -236,6 +236,7 @@ class IssueReportCard(ft.Container):
 
         self.content = ft.Column(
             spacing=16,
+            expand=True,
             controls=[
                 header_card,
                 main_content,

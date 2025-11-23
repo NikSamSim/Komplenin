@@ -511,21 +511,29 @@ class IssueReportDao(BaseDao):
             raise RuntimeError ("[MODEL ERROR] Failed to auto-update issue statuses") from e
 
     def get_all_with_filters(self, current_user_id: int, search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
-        """
-        Compatibility shim: apply search/category/status filters and sorting in Python
-        when the DAO SQL-based filtered method is not present. This does not modify
-        the database or controllers; it filters the list returned by `get_all`.
-        """
 
-        # Get all reports first (this calls the existing SQL query)
         reports = self.get_all(current_user_id)
 
         # apply search filter
+        def similarity_score(report, s):
+            score = 0
+            if report.get_title():
+                score += report.get_title().lower().count(s)
+            if report.get_description():
+                score += report.get_description().lower().count(s)
+            if report.get_location() and isinstance(report.get_location(), str):
+                score += report.get_location().lower().count(s)
+            if hasattr(report, 'get_reporter') and report.get_reporter():
+                score += report.get_reporter().lower().count(s)
+            if hasattr(report, 'get_upload_time') and report.get_upload_time():
+                score += 1 if s in str(report.get_upload_time()) else 0
+            return score
+
         if search:
             s = search.lower()
-            reports = [r for r in reports if (r.get_title() and s in r.get_title().lower())
-                       or (r.get_description() and s in r.get_description().lower())
-                       or (r.get_location() and isinstance(r.get_location(), str) and s in r.get_location().lower())]
+            reports = [r for r in reports if similarity_score(r, s) > 0]
+            # sort by similarity score descending
+            reports.sort(key=lambda r: similarity_score(r, s), reverse=True)
 
         # apply category filter
         if category:

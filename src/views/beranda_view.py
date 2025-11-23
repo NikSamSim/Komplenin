@@ -15,7 +15,6 @@ class BerandaView(ft.Container):
         self.page = page
         self.expand = True
         
-
         # state
         self.search = None
         self.sort = None

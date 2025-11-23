@@ -60,9 +60,6 @@ class IconButton(ft.Container):
         # return a sensible default background depending on state
         if self.disabled:
             return None
-        if self.active:
-            # subtle highlighted background when active
-            return ft.Colors.with_opacity(0.06, SECONDARY[500])
         # default: transparent
         return None
     
