@@ -104,4 +104,4 @@ class IconButton(ft.Container):
         self.update()
 
         if self.on_click_callback:
-            self.on_click_callback()
+            self.on_click_callback(e)

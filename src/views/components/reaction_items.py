@@ -1,70 +1,94 @@
 import flet as ft
-from theme import *
-from views.components.button_icon import IconButton
+from theme import NEUTRALS, SECONDARY
 
 
 class ReactionItem(ft.Row):
-    def __init__(
-        self,
-        icon,
-        enable=False,
-        count=0,
-        active=False,
-        on_click=None,
-    ):
+    def __init__(self, icon, count, enable=True, active=False, on_click=None):
         super().__init__()
 
-        # === Icon Button ===
-        self.button = IconButton(
-            icon=icon,
+        self.enable = enable
+        self.active = bool(active)      # pastikan boolean
+        self.on_click_callback = on_click
+
+        # ICON
+        self.icon = ft.Icon(
+            icon,
             size=20,
-            active=active,
-            disabled=not enable,
-            on_click=self._handle_click(on_click)
+            color=self._get_icon_color()
         )
 
-        # === Count Text ===
+        # COUNT TEXT
         self.count_text = ft.Text(
             str(count),
-            style=TEXT_STYLE["btn_md"],
-            color=self._resolve_color(active),
+            size=14,
+            color=self._get_icon_color(),
         )
 
-        # === Layout ===
+        # WRAPPER BUTTON
+        self.btn = ft.GestureDetector(
+            content=self.icon,
+            on_tap=self._click if enable else None,
+            on_hover=self._hover,
+        )
+
+        self.controls = [self.btn, self.count_text]
         self.spacing = 6
-        self.controls = [self.button, self.count_text]
+        self.alignment = ft.MainAxisAlignment.START
 
+    # -----------------------
+    # VISUAL STATE HELPERS
+    # -----------------------
 
-    # -----------------------------
-    # INTERNAL HELPERS
-    # -----------------------------
-    def _resolve_color(self, state):
-        if state:
-            return SECONDARY[900]
-        return NEUTRALS[500]
+    def _get_icon_color(self):
+        if not self.enable:
+            return NEUTRALS[300]
+        return SECONDARY[900] if self.active else NEUTRALS[400]
 
+    def _hover(self, e: ft.HoverEvent):
+        if not self.enable:
+            return
 
-    def _handle_click(self, callback):
-        def inner(e):
-            # Toggle active state
-            try:
-                self.button.active = not self.button.active
-                self.button.update()
-            except Exception:
-                pass
+        if e.data == "true":
+            # hover sementara
+            self.icon.color = SECONDARY[900]
+        else:
+            # kembalikan ke state asli
+            self.icon.color = self._get_icon_color()
 
-            # Update color
-            try:
-                self.count_text.color = self._resolve_color(self.button.active)
-                self.count_text.update()
-            except Exception:
-                pass
+        self.icon.update()
 
-            # Run callback if any
-            if callback:
-                try:
-                    callback()
-                except Exception:
-                    pass
+    # -----------------------
+    # CLICK LOGIC (SEPERTI IG)
+    # -----------------------
 
-        return inner
+    def _click(self, e):
+        if not self.enable:
+            return
+
+        # 1) toggle state
+        prev = self.active
+        self.active = not self.active
+
+        # 2) update counter SEBELUM callback
+        curr = int(self.count_text.value)
+
+        if self.active and not prev:
+            curr += 1        # like
+        elif (not self.active) and prev:
+            curr -= 1        # unlike
+
+        # 3) jangan sampai negatif
+        if curr < 0:
+            curr = 0
+
+        # 4) apply perubahan ui
+        self.count_text.value = str(curr)
+        self.count_text.color = self._get_icon_color()
+        self.icon.color = self._get_icon_color()
+
+        self.count_text.update()
+        self.icon.update()
+
+        # 5) callback ke backend
+        if self.on_click_callback:
+            self.on_click_callback(e)
