@@ -124,13 +124,14 @@ class IssueReportCard(ft.Container):
 
         lokasi = ft.Row(
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            expand=True,
             controls=[
                 ft.Icon(
                     ft.Icons.LOCATION_ON_ROUNDED,
                     color=NEUTRALS[600],
                     size=20
                 ),
-                ft.Text(location, style=TEXT_STYLE["p2"], color=NEUTRALS[900],  max_lines=2)
+                ft.Text(location, style=TEXT_STYLE["p2"], color=NEUTRALS[900],  max_lines=1)
             ]
         )
 

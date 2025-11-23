@@ -7,7 +7,6 @@ from views.components.issue_report_list_view import IssueReportListView
 from views.components.filter_popup import FilterPopup
 from controllers.issue_report_list_controller import IssueReportListController
 from controllers.issue_report_controller import IssueReportController
-import traceback
 
 
 class BerandaView(ft.Container):
@@ -15,7 +14,7 @@ class BerandaView(ft.Container):
         super().__init__()
         self.page = page
         self.expand = True
-        self.padding = ft.padding.only(left=SPACING["lg"], right=SPACING["md"]) 
+        
 
         # state
         self.search = None
@@ -101,13 +100,10 @@ class BerandaView(ft.Container):
                     reports = res.get("issue_reports", [])
                 else:
                     # fallback: try raw controller that returns IssueReport objects
-                    print("[BerandaView] filtered fetch failed, falling back to raw fetch:", res.get("message"))
                     try:
                         raw = IssueReportController.get_all_issue_reports()
                         reports = [ir.to_api_dict() for ir in raw]
-                    except Exception as e:
-                        print("[BerandaView] fallback raw fetch failed:", e)
-                        traceback.print_exc()
+                    except Exception:
                         reports = []
             elif isinstance(res, list):
                 # could be list of IssueReport objects or dicts
@@ -118,7 +114,7 @@ class BerandaView(ft.Container):
             else:
                 reports = []
 
-            print(f"[BerandaView] loading {len(reports)} reports")
+            # no logging output here by design
 
             # transform to expected keys for IssueReportListView
             transformed = []
@@ -203,7 +199,5 @@ class BerandaView(ft.Container):
                 pass
 
         except Exception:
-            # fallback: empty list and log
-            print("[BerandaView] Exception while loading reports:")
-            traceback.print_exc()
-            self.list_view.set_reports([], callbacks={})
+              # fallback: empty list
+              self.list_view.set_reports([], callbacks={})

@@ -510,3 +510,49 @@ class IssueReportDao(BaseDao):
         except Exception as e:
             raise RuntimeError ("[MODEL ERROR] Failed to auto-update issue statuses") from e
 
+    def get_all_with_filters(self, current_user_id: int, search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
+        """
+        Compatibility shim: apply search/category/status filters and sorting in Python
+        when the DAO SQL-based filtered method is not present. This does not modify
+        the database or controllers; it filters the list returned by `get_all`.
+        """
+
+        # Get all reports first (this calls the existing SQL query)
+        reports = self.get_all(current_user_id)
+
+        # apply search filter
+        if search:
+            s = search.lower()
+            reports = [r for r in reports if (r.get_title() and s in r.get_title().lower())
+                       or (r.get_description() and s in r.get_description().lower())
+                       or (r.get_location() and isinstance(r.get_location(), str) and s in r.get_location().lower())]
+
+        # apply category filter
+        if category:
+            cat = category.lower()
+            reports = [r for r in reports if r.get_category() and r.get_category().lower() == cat]
+
+        # apply status filter
+        if status:
+            st = status.lower()
+            reports = [r for r in reports if r.get_latest_status() and r.get_latest_status().lower() == st]
+
+        # apply sorting
+        if sort:
+            if sort == "Terpopuler":
+                reports.sort(key=lambda r: (r.get_support_vote_count() or 0), reverse=True)
+            elif sort == "Terbaru":
+                try:
+                    reports.sort(key=lambda r: r.get_upload_time() or 0, reverse=True)
+                except Exception:
+                    pass
+            elif sort == "Terlama":
+                try:
+                    reports.sort(key=lambda r: r.get_upload_time() or 0)
+                except Exception:
+                    pass
+            elif sort == "Paling Banyak Komentar":
+                reports.sort(key=lambda r: (r.get_comment_count() or 0), reverse=True)
+
+        return reports
+
