@@ -7,8 +7,9 @@ class ReactionItem(ft.Row):
     def __init__(
         self,
         icon,
-        state=False,
+        enable=False,
         count=0,
+        active=False,
         on_click=None,
     ):
         super().__init__()
@@ -17,8 +18,8 @@ class ReactionItem(ft.Row):
         self.button = IconButton(
             icon=icon,
             size=20,
-            active=state,
-            disabled=False,
+            active=active,
+            disabled=not enable,
             on_click=self._handle_click(on_click)
         )
 
@@ -26,7 +27,7 @@ class ReactionItem(ft.Row):
         self.count_text = ft.Text(
             str(count),
             style=TEXT_STYLE["btn_md"],
-            color=self._resolve_color(state),
+            color=self._resolve_color(active),
         )
 
         # === Layout ===
@@ -46,12 +47,18 @@ class ReactionItem(ft.Row):
     def _handle_click(self, callback):
         def inner(e):
             # Toggle active state
-            self.button.active = not self.button.active
-            self.button.update()
+            try:
+                self.button.active = not self.button.active
+                self.button.update()
+            except Exception:
+                pass
 
             # Update color
-            self.count_text.color = self._resolve_color(self.button.active)
-            self.count_text.update()
+            try:
+                self.count_text.color = self._resolve_color(self.button.active)
+                self.count_text.update()
+            except Exception:
+                pass
 
             # Run callback if any
             if callback:
