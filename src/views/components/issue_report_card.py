@@ -1,5 +1,6 @@
 import flet as ft
 from theme import *
+from pathlib import Path
 from views.components.button_box import ButtonBox
 from views.components.button_icon import IconButton
 from views.components.badge import Badge
@@ -11,7 +12,6 @@ class IssueReportCard(ft.Container):
         self,
         reporter="",
         title="",
-        category="",
         description="",
         location="",
         date="",
@@ -48,16 +48,37 @@ class IssueReportCard(ft.Container):
 
 
         # IMAGE
+        resolved_src = None
+        if image_src:
+            try:
+                p = Path(image_src)
+                if not p.exists():
+                    p = Path.cwd() / image_src
+                if p.exists():
+                    resolved_src = str(p.resolve())
+            except Exception:
+                resolved_src = None
+
+        if resolved_src:
+            image_content = ft.Image(src=resolved_src, fit=ft.ImageFit.COVER)
+            bg = None
+        else:
+            image_content = ft.Row(
+                alignment=ft.MainAxisAlignment.CENTER,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Icon(ft.Icons.IMAGE_NOT_SUPPORTED_ROUNDED, size=40, color=NEUTRALS[300])
+                ]
+            )
+            bg = NEUTRALS[200]
+
         image_box = ft.Container(
             width=280,
             height=140,
             border_radius=RADIUS["lg"],
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
-            bgcolor="black",
-            content=ft.Image(
-                src=image_src,
-                fit=ft.ImageFit.COVER,
-            )
+            bgcolor=bg,
+            content=image_content,
         )
 
         detail_button = ButtonBox(

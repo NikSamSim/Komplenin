@@ -93,7 +93,7 @@ class IssueReportController:
                     img_path = issue_reports_images_dir / image_filename
 
                     resized.save(img_path, format="JPEG")
-                updated_fields["image_path"] = str (img_path)
+                updated_fields["image_path"] = str(img_path)
                 continue
             
             getter_name = f"get_{key}"
