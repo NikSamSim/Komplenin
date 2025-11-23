@@ -1,10 +1,34 @@
+# views/components/search_bar.py
 import flet as ft
 from theme import *
 from views.components.button_icon import IconButton
-from views.components.field_input import UniversalInputField
 from views.components.dropdown import StyledDropdown
 
-def SearchBar():
+def SearchBar(on_search=None, on_sort=None, on_filter=None):
+    """
+    SearchBar component dengan callback functions
+    
+    Args:
+        on_search: callback ketika search berubah (query: str)
+        on_sort: callback ketika sort berubah (value: str)
+        on_filter: callback ketika filter diklik ()
+    """
+    
+    def handle_search_change(e):
+        """Internal handler untuk search change"""
+        if on_search:
+            on_search(e.control.value)
+    
+    def handle_sort_change(e):
+        """Internal handler untuk sort change"""
+        if on_sort and e.control.value:
+            on_sort(e.control.value)
+    
+    def handle_filter_click(e):
+        """Internal handler untuk filter click"""
+        if on_filter:
+            on_filter()
+    
     # SEARCH FIELD
     search_field = ft.SearchBar(
         bar_bgcolor=NEUTRALS[100],         
@@ -12,7 +36,7 @@ def SearchBar():
         view_elevation=0,
         bar_padding=ft.padding.only(left=16, right=16),
         bar_hint_text="Cari laporan",  
-        bar_hint_text_style=  ft.TextStyle(
+        bar_hint_text_style=ft.TextStyle(
             color=NEUTRALS[400],     
             size=14,
             weight=FONT_WEIGHT["regular"],
@@ -34,7 +58,7 @@ def SearchBar():
             weight=FONT_WEIGHT["regular"],
             font_family="Poppins",
         ),
-        on_change=None,
+        on_change=handle_search_change,  # Tambahkan callback
     )
 
     # SORT BUTTON
@@ -46,17 +70,15 @@ def SearchBar():
         border_color="white",
         value=None,
         text_color="white",
+        on_change=handle_sort_change,  # Tambahkan callback
     )
-
 
     # FILTER BUTTON
     filter_btn = IconButton(
         icon=ft.Icons.TUNE,
         size=20,
-        on_click=lambda: print("Filter clicked"),
+        on_click=handle_filter_click,  # Tambahkan callback
     )
-
-    
 
     # DIVIDER VERTICAL
     divider = ft.Container(
