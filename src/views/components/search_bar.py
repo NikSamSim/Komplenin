@@ -1,7 +1,6 @@
 import flet as ft
 from theme import *
 from views.components.button_icon import IconButton
-from views.components.field_input import UniversalInputField
 from views.components.dropdown import StyledDropdown
 
 
@@ -9,6 +8,8 @@ def SearchBar(on_search=None, on_sort=None, on_filter=None):
     # SEARCH FIELD
     search_field = ft.SearchBar(
         bar_bgcolor=NEUTRALS[100],
+        view_bgcolor=NEUTRALS[100],
+        bar_overlay_color=NEUTRALS[100],
         bar_elevation=0,
         view_elevation=0,
         bar_padding=ft.padding.only(left=16, right=16),
