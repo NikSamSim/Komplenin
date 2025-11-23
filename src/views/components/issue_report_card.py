@@ -191,6 +191,7 @@ class IssueReportCard(ft.Container):
 
         main_content= ft.Row(
             spacing=16,
+            expand= True,
             alignment=ft.MainAxisAlignment.START,
             vertical_alignment=ft.CrossAxisAlignment.START,
             controls=[
@@ -230,8 +231,6 @@ class IssueReportCard(ft.Container):
         self.border_radius = RADIUS["lg"]
         self.shadow = SHADOWS["elevation_1"]  
         self.padding = 24
-
-        self.expand = True 
         self.width = None
 
         self.content = ft.Column(

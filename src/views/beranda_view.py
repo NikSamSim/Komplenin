@@ -15,6 +15,7 @@ class BerandaView(ft.Container):
         self.page = page
         self.expand = True
         
+        
         # state
         self.search = None
         self.sort = None
@@ -119,7 +120,7 @@ class BerandaView(ft.Container):
             transformed = []
             for r in reports:
                 transformed.append({
-                    "reporter": r.get("issue_reporter_name", ""),
+                    "reporter": r.get("issue_reporter_name", "").split("_")[0],
                     "title": r.get("title", ""),
                     "description": r.get("description", ""),
                     "location": r.get("location", ""),
