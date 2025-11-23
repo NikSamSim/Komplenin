@@ -1,5 +1,6 @@
 import flet as ft
 from theme import *
+from pathlib import Path
 from views.components.button_box import ButtonBox
 from views.components.button_icon import IconButton
 from views.components.badge import Badge
@@ -11,7 +12,6 @@ class IssueReportCard(ft.Container):
         self,
         reporter="",
         title="",
-        category="",
         description="",
         location="",
         date="",
@@ -31,6 +31,11 @@ class IssueReportCard(ft.Container):
         is_support_active=None,
         is_solution_up_active="",
         is_solution_down_active=None,
+        # callbacks
+        on_support=None,
+        on_comment=None,
+        on_solution_up=None,
+        on_solution_down=None,
     ):
         super().__init__()
 
@@ -48,10 +53,14 @@ class IssueReportCard(ft.Container):
             height=140,
             border_radius=RADIUS["lg"],
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
-            bgcolor="black",
             content=ft.Image(
                 src=image_src,
                 fit=ft.ImageFit.COVER,
+                error_content=ft.Container(
+                    bgcolor=NEUTRALS[200],
+                    alignment=ft.alignment.center,
+                    content=ft.Icon(ft.Icons.IMAGE_NOT_SUPPORTED_ROUNDED, size=40, color=NEUTRALS[300])
+                )
             )
         )
 
@@ -65,6 +74,7 @@ class IssueReportCard(ft.Container):
             count=support_count,
             enable=can_support,
             active=is_support_active,
+            on_click=on_support,
         )
 
         comment_button = ReactionItem(
@@ -72,6 +82,7 @@ class IssueReportCard(ft.Container):
             count=comment_count,
             enable=can_comment,
             active=False,
+            on_click=on_comment,
         )
 
         solution_up = ReactionItem(
@@ -79,6 +90,7 @@ class IssueReportCard(ft.Container):
             count=solution_up_count,
             enable= can_solution_vote,
             active=is_solution_up_active,
+            on_click=on_solution_up,
         )
 
         solution_down = ReactionItem(
@@ -86,6 +98,7 @@ class IssueReportCard(ft.Container):
             count=solution_down_count,
             enable= can_solution_vote,
             active=  is_solution_down_active,
+            on_click=on_solution_down,
         )
 
         edit_delete_button = (
@@ -115,13 +128,14 @@ class IssueReportCard(ft.Container):
 
         lokasi = ft.Row(
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            expand=True,
             controls=[
                 ft.Icon(
                     ft.Icons.LOCATION_ON_ROUNDED,
                     color=NEUTRALS[600],
                     size=20
                 ),
-                ft.Text(location, style=TEXT_STYLE["p2"], color=NEUTRALS[900],  max_lines=2)
+                ft.Text(location, style=TEXT_STYLE["p2"], color=NEUTRALS[900],  max_lines=1)
             ]
         )
 
@@ -218,7 +232,7 @@ class IssueReportCard(ft.Container):
         self.bgcolor = "white"
         self.margin = ft.margin.only(top=12)
         self.border_radius = RADIUS["lg"]
-        self.shadow = SHADOWS["elevation_1"]
+        self.shadow = SHADOWS["elevation_1"]  
         self.padding = 24
 
         self.expand = True 
@@ -226,6 +240,7 @@ class IssueReportCard(ft.Container):
 
         self.content = ft.Column(
             spacing=16,
+            expand=True,
             controls=[
                 header_card,
                 main_content,

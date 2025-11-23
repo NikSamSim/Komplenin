@@ -4,37 +4,39 @@ from views.components.button_icon import IconButton
 from views.components.field_input import UniversalInputField
 from views.components.dropdown import StyledDropdown
 
-def SearchBar():
+
+def SearchBar(on_search=None, on_sort=None, on_filter=None):
     # SEARCH FIELD
     search_field = ft.SearchBar(
-        bar_bgcolor=NEUTRALS[100],         
-        bar_elevation=0,                   
+        bar_bgcolor=NEUTRALS[100],
+        view_bgcolor=NEUTRALS[100],
+        bar_overlay_color=NEUTRALS[100],
+        bar_elevation=0,
         view_elevation=0,
         bar_padding=ft.padding.only(left=16, right=16),
-        bar_hint_text="Cari laporan",  
-        bar_hint_text_style=  ft.TextStyle(
-            color=NEUTRALS[400],     
+        bar_hint_text="Cari laporan",
+        bar_hint_text_style=ft.TextStyle(
+            color=NEUTRALS[400],
             size=14,
             weight=FONT_WEIGHT["regular"],
             font_family="Poppins",
         ),
-        bar_shape=ft.RoundedRectangleBorder(radius=9999), 
+        bar_shape=ft.RoundedRectangleBorder(radius=9999),
         divider_color="transparent",
-        bar_overlay_color="transparent",
-        bar_trailing=None,               
-        controls=[],                       
-        bar_leading=ft.Icon(               
+        bar_trailing=None,
+        controls=[],
+        bar_leading=ft.Icon(
             ft.Icons.SEARCH_ROUNDED,
             size=20,
             color=NEUTRALS[400]
         ),
         bar_text_style=ft.TextStyle(
-            color=NEUTRALS[800],     
+            color=NEUTRALS[800],
             size=14,
             weight=FONT_WEIGHT["regular"],
             font_family="Poppins",
         ),
-        on_change=None,
+        on_change=(lambda e: on_search(e.control.value) if on_search else None),
     )
 
     # SORT BUTTON
@@ -46,6 +48,7 @@ def SearchBar():
         border_color="white",
         value=None,
         text_color="white",
+        on_change=(lambda e: on_sort(e.control.value) if on_sort else None),
     )
 
 
@@ -53,10 +56,9 @@ def SearchBar():
     filter_btn = IconButton(
         icon=ft.Icons.TUNE,
         size=20,
-        on_click=lambda: print("Filter clicked"),
+        on_click=(lambda: on_filter() if on_filter else None),
     )
 
-    
 
     # DIVIDER VERTICAL
     divider = ft.Container(

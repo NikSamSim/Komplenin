@@ -152,10 +152,36 @@ for i in range (len(issue_reports)):
         }
         support_votes.append(support_vote)
 
+# issue_report_status
+status = ['diterima', 'sedang diverifikasi',
+        'terverifikasi tidak Valid', 'diteruskan ke dinas terkait',
+        'dalam pengerjaan', 'solusi telah diimplementasikan', 'laporan berakhir tidak memuaskan',
+        'laporan berakhir memuaskan', 'laporan ditutup otomatis']
+
+issue_report_statuses = []
+final_statuses = []
+for i in range (len(issue_reports)):
+    # for starter
+    update_time = issue_reports[i]["upload_time"]
+    # decide how many status (only from Diterima -> Dalam Pengerjaan for starter)
+    count = random.randint(1, 6)
+    for j in range (count):
+        issue_report_status = {
+            "issue_report_id" : i + 1,
+            "update_time" : update_time,
+            "status" : status[j],
+        }
+        issue_report_statuses.append(issue_report_status)
+        update_time = fake.date_time_between(start_date = update_time, end_date= "now")
+    final_statuses.append(status[count - 1])
+
 # solution_vote
 solution_votes = []
 for i in range (len(issue_reports)):
     # decide how many voters
+    if final_statuses[i] != "solusi telah diimplementasikan":
+        continue
+
     voters_id = random.sample(citizen_ids, k = random.randint(0, len(citizen_ids)))
     for id in voters_id:
         up_vote = random.choice([True, False])
@@ -165,27 +191,7 @@ for i in range (len(issue_reports)):
             "vote_type" : random.choice([1, -1]) # 1 for upvote while -1 for downvote
         }
         solution_votes.append(solution_vote)
-
-# issue_report_status
-status = ['diterima', 'sedang diverifikasi',
-        'terverifikasi tidak Valid', 'diteruskan ke dinas terkait',
-        'dalam pengerjaan', 'solusi telah diimplementasikan', 'laporan berakhir tidak memuaskan',
-        'laporan berakhir memuaskan', 'laporan ditutup otomatis']
-
-issue_report_statuses = []
-for i in range (len(issue_reports)):
-    # for starter
-    update_time = issue_reports[i]["upload_time"]
-    # decide how many status (only from Diterima -> Dalam Pengerjaan for starter)
-    for j in range (random.randint(1, 5)):
-        issue_report_status = {
-            "issue_report_id" : i + 1,
-            "update_time" : update_time,
-            "status" : status[j],
-        }
-        issue_report_statuses.append(issue_report_status)
-        update_time = fake.date_time_between(start_date = update_time, end_date= "now")
-
+        
 # Seed the database
 with sqlite3.connect(database_path) as connection:
 

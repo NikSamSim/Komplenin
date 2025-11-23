@@ -191,6 +191,13 @@ class IssueReportDao(BaseDao):
                             AND "st1"."update_time" = "st2"."latest_update"
                         ) "latest_status"
                         ON "issue_reports"."id" = "latest_status"."issue_report_id"
+                ORDER BY
+                    (support_vote_count * 3) +
+                    (comment_count * 2) +
+                    (solution_up_vote_count * 4) -
+                    solution_down_vote_count +
+                    (strftime('%s','now') - strftime('%s', upload_time)) * -0.0001
+                DESC
                 """
         try:
             rows = self.fetch_all(query, (current_user_id, current_user_id,))
@@ -509,4 +516,58 @@ class IssueReportDao(BaseDao):
                         status_auto_close, status_trigger,))
         except Exception as e:
             raise RuntimeError ("[MODEL ERROR] Failed to auto-update issue statuses") from e
+
+    def get_all_with_filters(self, current_user_id: int, search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
+
+        reports = self.get_all(current_user_id)
+
+        # apply search filter
+        def similarity_score(report, s):
+            score = 0
+            if report.get_title():
+                score += report.get_title().lower().count(s)
+            if report.get_description():
+                score += report.get_description().lower().count(s)
+            if report.get_location() and isinstance(report.get_location(), str):
+                score += report.get_location().lower().count(s)
+            if hasattr(report, 'get_reporter') and report.get_reporter():
+                score += report.get_reporter().lower().count(s)
+            if hasattr(report, 'get_upload_time') and report.get_upload_time():
+                score += 1 if s in str(report.get_upload_time()) else 0
+            return score
+
+        if search:
+            s = search.lower()
+            reports = [r for r in reports if similarity_score(r, s) > 0]
+            # sort by similarity score descending
+            reports.sort(key=lambda r: similarity_score(r, s), reverse=True)
+
+        # apply category filter
+        if category:
+            cat = category.lower()
+            reports = [r for r in reports if r.get_category() and r.get_category().lower() == cat]
+
+        # apply status filter
+        if status:
+            st = status.lower()
+            reports = [r for r in reports if r.get_latest_status() and r.get_latest_status().lower() == st]
+
+        # apply sorting
+        if sort:
+            if sort == "Terpopuler":
+                reports.sort(key=lambda r: (r.get_support_vote_count() or 0), reverse=True)
+            elif sort == "Terbaru":
+                try:
+                    reports.sort(key=lambda r: r.get_upload_time() or 0, reverse=True)
+                except Exception:
+                    pass
+            elif sort == "Terlama":
+                try:
+                    reports.sort(key=lambda r: r.get_upload_time() or 0)
+                except Exception:
+                    pass
+            elif sort == "Paling Banyak Komentar":
+                reports.sort(key=lambda r: (r.get_comment_count() or 0), reverse=True)
+
+        return reports
 
