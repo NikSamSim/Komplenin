@@ -7,6 +7,7 @@ from views.components.side_bar import Sidebar
 from controllers.authentication_controller import AuthenticationController
 from pathlib import Path
 from views.submit_issue_report_view import SubmitIssueReportView
+from views.profile_view import ProfileView
 
 
 
@@ -87,6 +88,29 @@ def main(page: ft.Page):
                     bgcolor=BASE["white"],
                 )
             )
+        elif page.route == "/profile":
+            page.views.append(
+                ft.View(
+                    route="/profile",
+                    controls=[
+                        ft.Row(
+                            expand=True,
+                            spacing=0,
+                            controls=[
+                                Sidebar(selected="profile", page=page),
+                                ft.Container(
+                                    expand=True,
+                                    padding=ft.padding.only(left=PADDING["md"]),
+                                    content=ProfileView(page),
+                                ),
+                            ],
+                        ),
+                    ],
+                    padding=page.padding,
+                    bgcolor=BASE["white"],
+                )
+            )
+
         
         elif page.route == "/laporkan":
             page.views.append(
