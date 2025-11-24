@@ -19,7 +19,9 @@ class SessionController:
 
     @classmethod
     def get_user_role(cls):
-        return cls._current_user.get_role()
+        if cls._current_user is not None: 
+            return cls._current_user.get_role()
+        return "guest"
     
     # Bagian pending registration
     @classmethod
