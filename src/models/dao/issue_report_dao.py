@@ -191,6 +191,13 @@ class IssueReportDao(BaseDao):
                             AND "st1"."update_time" = "st2"."latest_update"
                         ) "latest_status"
                         ON "issue_reports"."id" = "latest_status"."issue_report_id"
+                ORDER BY
+                    (support_vote_count * 3) +
+                    (comment_count * 2) +
+                    (solution_up_vote_count * 4) -
+                    solution_down_vote_count +
+                    (strftime('%s','now') - strftime('%s', upload_time)) * -0.0001
+                DESC
                 """
         try:
             rows = self.fetch_all(query, (current_user_id, current_user_id,))
@@ -510,3 +517,97 @@ class IssueReportDao(BaseDao):
         except Exception as e:
             raise RuntimeError ("[MODEL ERROR] Failed to auto-update issue statuses") from e
 
+    def get_all_with_filters( self, current_user_id: int, search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
+
+        self.__auto_update_status_solusi_telah_diimplementasikan()
+
+        query = """
+        WITH base AS (
+            SELECT 
+                ir.*,
+                sv.vote_type AS current_user_solution_vote_type,
+                CASE WHEN sp.id IS NOT NULL THEN 1 ELSE 0 END AS current_user_support_voted,
+                ls.status AS latest_status,
+                ls.update_time AS latest_status_update_time,
+                u.name AS issue_reporter_name,
+
+                (SELECT COUNT(*) FROM comments c WHERE c.issue_report_id = ir.id) AS comment_count,
+                (SELECT COUNT(*) FROM support_votes sv2 WHERE sv2.issue_report_id = ir.id) AS support_vote_count,
+                (SELECT COUNT(*) FROM solution_votes so1 WHERE so1.issue_report_id = ir.id AND so1.vote_type = 1) AS solution_up_vote_count,
+                (SELECT COUNT(*) FROM solution_votes so2 WHERE so2.issue_report_id = ir.id AND so2.vote_type = -1) AS solution_down_vote_count,
+
+                -- similarity score equivalent
+                (
+                    (CASE WHEN :search IS NOT NULL AND LOWER(ir.title) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND LOWER(ir.description) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND LOWER(ir.location) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND LOWER(u.name) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND strftime('%Y-%m-%d %H:%M:%S', ir.upload_time) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END)
+                ) AS similarity_score
+
+            FROM issue_reports ir
+            LEFT JOIN solution_votes sv
+                ON ir.id = sv.issue_report_id AND sv.user_id = :current_user_id
+            LEFT JOIN support_votes sp
+                ON ir.id = sp.issue_report_id AND sp.user_id = :current_user_id
+            LEFT JOIN users u
+                ON ir.user_id = u.id
+            LEFT JOIN (
+                SELECT st1.issue_report_id, st1.status, st1.update_time
+                FROM issue_report_statuses st1
+                JOIN (
+                    SELECT issue_report_id, MAX(update_time) AS latest_update
+                    FROM issue_report_statuses
+                    GROUP BY issue_report_id
+                ) st2
+                ON st1.issue_report_id = st2.issue_report_id
+                AND st1.update_time = st2.latest_update
+            ) ls ON ir.id = ls.issue_report_id
+        )
+
+        SELECT *
+        FROM base
+        WHERE 
+            (:search IS NULL OR similarity_score > 0)
+            AND (:category IS NULL OR LOWER(category) = LOWER(:category))
+            AND (:status IS NULL OR LOWER(latest_status) = LOWER(:status))
+
+        ORDER BY
+            CASE WHEN :sort = 'Terpopuler'
+                THEN support_vote_count END DESC,
+            CASE WHEN :sort = 'Terbaru'
+                THEN upload_time END DESC,
+            CASE WHEN :sort = 'Terlama'
+                THEN upload_time END ASC,
+            CASE WHEN :sort = 'Paling Banyak Komentar'
+                THEN comment_count END DESC,
+
+            -- default ordering
+            CASE WHEN :sort IS NULL THEN
+                (
+                    (support_vote_count * 3) +
+                    (comment_count * 2) +
+                    (solution_up_vote_count * 4) -
+                    solution_down_vote_count +
+                    (strftime('%s','now') - strftime('%s', upload_time)) * -0.0001
+                )
+            END DESC;
+        """
+
+        params = {
+            "current_user_id": current_user_id,
+            "search": search,
+            "category": category,
+            "status": status,
+            "sort": sort
+        }
+
+        try:
+            rows = self.fetch_all(query, params)
+        except Exception as e:
+            raise RuntimeError("[DB ERROR] Failed to fetch filtered issue reports") from e
+
+        try:
+            return [IssueReport(row) for row in rows]
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] Failed to create IssueReport objects") from e

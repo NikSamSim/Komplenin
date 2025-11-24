@@ -16,6 +16,10 @@ class SessionController:
     @classmethod
     def get_user(cls):
         return cls._current_user
+
+    @classmethod
+    def get_user_role(cls):
+        return cls._current_user.get_role()
     
     # Bagian pending registration
     @classmethod

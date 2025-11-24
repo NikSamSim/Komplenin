@@ -12,10 +12,12 @@ class UniversalInputField(ft.Container):
         filled=True,
         stroke=False,
         icon=None,
-        icon_position="left",  # "left" atau "right"
+        icon_position="left",
         on_change=None,
         text_size=None,
         border_color=None,
+        password=False, 
+        can_reveal_password=True,
         content_padding=ft.padding.symmetric(vertical=8, horizontal=20),
     ):
 
@@ -71,6 +73,10 @@ class UniversalInputField(ft.Container):
             on_change=lambda e: on_change(e.value) if on_change else None,
         )
 
+        # [DITAMBAHKAN] Mengaktifkan masking dan tombol reveal password
+        self.text_field.password = password
+        self.text_field.can_reveal_password = can_reveal_password
+
         # BUILD LAYOUT
         controls = []
 
@@ -88,7 +94,13 @@ class UniversalInputField(ft.Container):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
-        
-        # SIZE
         self.width = width
         self.height = height
+
+    @property
+    def value(self):
+        return self.text_field.value
+
+    @value.setter
+    def value(self, val):
+        self.text_field.value = val

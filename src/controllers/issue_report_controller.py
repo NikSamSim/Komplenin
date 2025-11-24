@@ -1,9 +1,9 @@
 from exceptions.app_exceptions import *
-from issue_report_status_controller import IssueReportStatusController
+from controllers.issue_report_status_controller import IssueReportStatusController
 from models.dao.issue_report_dao import IssueReportDao
 from models.entities.issue_report import IssueReport
-from session_controller import SessionController
-from authorization_controller import AuthorizationController
+from controllers.session_controller import SessionController
+from controllers.authorization_controller import AuthorizationController
 import uuid
 from PIL import Image
 from datetime import datetime
@@ -46,7 +46,8 @@ class IssueReportController:
                 "image_path" : str(img_path)
             }
             issue_report = IssueReport(issue_report_dictionary)
-            IssueReportDao.create(issue_report)
+            # FIX: Menggunakan instance DAO
+            IssueReportDao().create(issue_report)
             IssueReportStatusController.create_initial_status(issue_report)
             return {"ok" : True, "status" : 200, "message" : "Laporan Berhasil Dibuat"}
         except ValueError as e:
@@ -61,14 +62,13 @@ class IssueReportController:
             return {"ok" : False, "status" : 500, "message" : str(e)}
         
 
-        
-
     def update_issue_report(issue_report_id : int, **new_value) -> IssueReport:
         # Mengubah issue report
-        # caller pakai : title : str, category : str, description : str, location : str, selected_file
         AuthorizationController.require_role("citizen")
         current_user = SessionController.get_user()
-        issue_report = IssueReportDao.get_detail(issue_report_id, current_user.get_id())
+        # FIX: Menggunakan instance DAO
+        dao = IssueReportDao()
+        issue_report = dao.get_detail(issue_report_id, current_user.get_id())
 
         if current_user.get_id() != issue_report.get_user_id():
             raise AuthorizationError("Anda tidak memiliki hak mengubah laporan ini")
@@ -93,9 +93,9 @@ class IssueReportController:
                     img_path = issue_reports_images_dir / image_filename
 
                     resized.save(img_path, format="JPEG")
-                updated_fields["image_path"] = str (img_path)
+                updated_fields["image_path"] = str(img_path)
                 continue
-            # Bandingin yg skrg sama yg baru
+            
             getter_name = f"get_{key}"
             if not hasattr(issue_report, getter_name):
                 continue
@@ -113,46 +113,63 @@ class IssueReportController:
             setter = getattr(issue_report, f"set_{key}")
             setter(value)
         
-        IssueReportDao.update(issue_report)
+        dao.update(issue_report)
 
     
     def delete_issue_report(issue_report_id : int):
         # Menghapus laporan
-        AuthorizationController("citizen")
+        # FIX: Typo Authorization diperbaiki (require_role)
+        AuthorizationController.require_role("citizen")
         user = SessionController.get_user()
-        issue_report = IssueReportDao.get_detail(issue_report_id, user.get_id())
+        dao = IssueReportDao()
+        issue_report = dao.get_detail(issue_report_id, user.get_id())
         if user.get_id() != issue_report.get_user_id():
             raise BusinessLogicError("Anda hanya dapat menghapus laporan anda sendiri")
         if not issue_report.is_updateable_or_deletable_by_citizen():
             raise BusinessLogicError("Laporan sudah tidak dapat dihapus lagi")
-        IssueReportDao.delete(issue_report_id, user.get_id())
+        dao.delete(issue_report_id, user.get_id())
 
     def get_issue_report_detail(issue_report_id : int) -> IssueReport:
         # Mengambil detail issue_report
         user = SessionController.get_user()
+        dao = IssueReportDao()
         if user is None:
-            return IssueReportDao.get_detail(issue_report_id, -1) # symbolize guest
-        return IssueReportDao.get_detail(issue_report_id, user.get_id())
+            return dao.get_detail(issue_report_id, -1) # symbolize guest
+        return dao.get_detail(issue_report_id, user.get_id())
     
     
     def get_all_issue_reports() -> list[IssueReport]:
         # Mengambil semua issue report
         user = SessionController.get_user()
+        dao = IssueReportDao()
         if user is None:
-            return IssueReportDao.get_all(-1) # symbolize guest
-        return IssueReportDao.get_all(user.get_id())
+            return dao.get_all(-1) # symbolize guest
+        return dao.get_all(user.get_id())
+
+    def get_all_issue_reports_filtered(search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
+        # Mengambil semua issue report dengan opsi filter / sort
+        user = SessionController.get_user()
+        dao = IssueReportDao()
+        uid = -1 if user is None else user.get_id()
+        return dao.get_all_with_filters(uid, search=search, sort=sort, category=category, status=status)
 
     def get_all_uploaded_issue_reports_by_current_user() -> list[IssueReport]:
         # Mengambil semua issue report yang pernah di-upload user bersangkutan
-        AuthorizationController("citizen")
-        return IssueReportDao.get_all_uploaded_by_current_user(SessionController.get_user().get_id())
+        # FIX: Typo Authorization diperbaiki (require_role)
+        AuthorizationController.require_role("citizen")
+        # FIX: Instance DAO
+        return IssueReportDao().get_all_uploaded_by_current_user(SessionController.get_user().get_id())
 
     def get_all_support_voted_issue_reports_by_current_user() -> list[IssueReport]:
         # Mengambil semua issue report yang pernah di-support vote user bersangkutan
-        AuthorizationController("citizen")
-        return IssueReportDao.get_all_support_voted_by_current_user(SessionController.get_user().get_id())
+        # FIX: Typo Authorization diperbaiki (require_role)
+        AuthorizationController.require_role("citizen")
+        # FIX: Instance DAO
+        return IssueReportDao().get_all_support_voted_by_current_user(SessionController.get_user().get_id())
 
     def get_all_solution_voted_by_current_user() -> list[IssueReport]:
         # Mengambil semua issue report yang pernah di-solution vote user bersangkutan
-        AuthorizationController("citizen")
-        return IssueReportDao.get_all_solution_voted_by_current_user(SessionController.get_user().get_id())
+        # FIX: Typo Authorization diperbaiki (require_role)
+        AuthorizationController.require_role("citizen")
+        # FIX: Instance DAO
+        return IssueReportDao().get_all_solution_voted_by_current_user(SessionController.get_user().get_id())

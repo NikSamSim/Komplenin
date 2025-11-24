@@ -4,11 +4,11 @@ from exceptions.app_exceptions import *
 from models.entities.issue_report import IssueReport
 from models.entities.comment import Comment
 # Other controllers
-from comment_controller import CommentController
-from issue_report_controller import IssueReportController
-from issue_report_status_controller import IssueReportStatusController
-from support_vote_controller import SupportVoteController
-from solution_vote_controller import SolutionVoteController
+from controllers.comment_controller import CommentController
+from controllers.issue_report_controller import IssueReportController
+from controllers.issue_report_status_controller import IssueReportStatusController
+from controllers.support_vote_controller import SupportVoteController
+from controllers.solution_vote_controller import SolutionVoteController
 
 class IssueReportDetailController():
 

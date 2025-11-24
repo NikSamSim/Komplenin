@@ -3,16 +3,16 @@ from exceptions.app_exceptions import *
 # Entities
 from models.entities.issue_report import IssueReport
 # Other controllers
-from issue_report_controller import IssueReportController
-from support_vote_controller import SupportVoteController
-from solution_vote_controller import SolutionVoteController
+from controllers.issue_report_controller import IssueReportController
+from controllers.support_vote_controller import SupportVoteController
+from controllers.solution_vote_controller import SolutionVoteController
 
 class IssueReportListController():
 
-    def get_all_issue_reports() -> dict:
-        # Mengambil semua issue report
+    def get_all_issue_reports(search: str = None, sort: str = None, category: str = None, status: str = None) -> dict:
+        # Mengambil semua issue report (bisa disertai opsi search / sort / filter)
         try:
-            issue_reports = IssueReportController.get_all_issue_reports()
+            issue_reports = IssueReportController.get_all_issue_reports_filtered(search=search, sort=sort, category=category, status=status)
             return {"ok" : True, "status" : 200, "issue_reports" : [issue_report.to_api_dict() for issue_report in issue_reports]}
         except ValueError as e:
             return {"ok": False, "status": 400, "message": str(e)}
