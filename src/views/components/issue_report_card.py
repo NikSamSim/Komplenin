@@ -6,17 +6,20 @@ from views.components.button_icon import IconButton
 from views.components.badge import Badge
 from views.components.reaction_items import ReactionItem
 from views.components.dropdown import StyledDropdown
+from views.components.issue_report_detail_view import open_detail_dialog
 
 class IssueReportCard(ft.Container):
     def __init__(
         self,
         reporter="",
         title="",
+        category="",
         description="",
         location="",
         date="",
         status="",
         image_src="",
+        issue_id=None,
 
         # STATE REACTION
         support_count=0,
@@ -25,8 +28,9 @@ class IssueReportCard(ft.Container):
         solution_down_count=0,
 
         # --- LOGIC LOGIN ---
-        is_owner=False,            
+        is_owner=False,
         user_role="warga",
+        is_logged_in_user=False,
 
         is_support_active=None,
         is_solution_up_active="",
@@ -36,6 +40,13 @@ class IssueReportCard(ft.Container):
         on_comment=None,
         on_solution_up=None,
         on_solution_down=None,
+        # detail dialog integration
+        page=None,
+        detail_data=None,
+        on_detail_click=None,
+        comments=None,
+        current_user_profile_picture="",
+        current_user_id=None,
     ):
         super().__init__()
 
@@ -64,8 +75,42 @@ class IssueReportCard(ft.Container):
             )
         )
 
+        # detail dialog payload (merge overrides from caller)
+        base_detail_payload = {
+            "id": issue_id,
+            "reporter": reporter,
+            "title": title,
+            "category": category,
+            "description": description,
+            "location": location,
+            "date": date,
+            "status": status,
+            "image": image_src,
+            "support_count": support_count,
+            "comment_count": comment_count,
+            "solution_up_count": solution_up_count,
+            "solution_down_count": solution_down_count,
+            "is_logged_in_user": is_logged_in_user,
+            "is_owner": is_owner,
+            "comments": comments or [],
+            "current_user_profile_picture": current_user_profile_picture,
+            "current_user_id": current_user_id,
+            "user_role": user_role,
+        }
+        if detail_data:
+            base_detail_payload.update(detail_data)
+
+        def handle_detail_click():
+            if page:
+                open_detail_dialog(page, base_detail_payload, on_detail_click)
+            elif on_detail_click:
+                on_detail_click(base_detail_payload)
+
         detail_button = ButtonBox(
-            text="Lihat Detail", width=180, radius=RADIUS["md"]
+            text="Lihat Detail",
+            width=180,
+            radius=RADIUS["md"],
+            on_click=handle_detail_click if (page or on_detail_click) else None,
         )
 
         # REACTIONS WITH ENABLE/DISABLE LOGIC

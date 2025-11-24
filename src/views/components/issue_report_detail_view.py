@@ -2,7 +2,8 @@ import flet as ft
 from views.components.detail_laporan import detail_laporan
 from views.components.komentar_detail import komentar_detail
 from views.components.button_icon import IconButton
-from theme import NEUTRALS, RADIUS
+from theme import RADIUS
+from controllers.issue_report_detail_controller import IssueReportDetailController
 
 
 def DetailLaporanView(
@@ -119,33 +120,18 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         on_click=close_dialog,
     )
     
-    # Dummy comments data for testing
-    dummy_comments = [
-        {
-            "id": 1,
-            "user_id": 1,
-            "sender_name": "John Doe",
-            "sender_profile_picture": "",
-            "content": "Laporan ini sangat membantu! Semoga segera ditindaklanjuti.",
-            "upload_time": "2 jam yang lalu"
-        },
-        {
-            "id": 2,
-            "user_id": 2,
-            "sender_name": "Jane Smith",
-            "sender_profile_picture": "",
-            "content": "Saya juga mengalami masalah serupa di lokasi yang berbeda.",
-            "upload_time": "5 jam yang lalu"
-        },
-        {
-            "id": 3,
-            "user_id": 3,
-            "sender_name": "Budi Santoso",
-            "sender_profile_picture": "",
-            "content": "Terima kasih sudah melaporkan. Ini penting untuk perbaikan fasilitas umum.",
-            "upload_time": "1 hari yang lalu"
-        }
-    ]
+    # attempt to load comments if not provided
+    issue_id = report_data.get("id") or report_data.get("issue_report_id")
+    comments_data = report_data.get("comments")
+    if (not comments_data) and issue_id:
+        try:
+            resp = IssueReportDetailController.get_comments(issue_id)
+            if isinstance(resp, dict) and resp.get("ok"):
+                comments_data = resp.get("comments", [])
+        except Exception:
+            comments_data = comments_data or []
+    if comments_data is None:
+        comments_data = []
     
     # Detail view content using DetailLaporanView (63/37 split)
     detail_content = DetailLaporanView(
@@ -164,7 +150,7 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         solution_down_count=report_data.get("solution_down_count", 0),
         is_logged_in_user=report_data.get("is_logged_in_user", False),
         is_owner=report_data.get("is_owner", False),
-        comments=report_data.get("comments", dummy_comments),  # Use dummy data if no comments
+        comments=comments_data,
         current_user_profile_picture=report_data.get("current_user_profile_picture", ""),
         current_user_id=report_data.get("current_user_id", None),
         on_support_click=None,

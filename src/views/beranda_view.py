@@ -23,7 +23,7 @@ class BerandaView(ft.Container):
         # components
         self.search_bar = SearchBar(on_search=self._on_search_change, on_sort=self._on_sort_change, on_filter=self._on_filter_click)
         self.profile_btn = ProfileButton(image_src="")
-        self.list_view = IssueReportListView([])
+        self.list_view = IssueReportListView(page, [])
 
         # layout
         self.content = ft.Column(
@@ -119,8 +119,10 @@ class BerandaView(ft.Container):
             transformed = []
             for r in reports:
                 transformed.append({
+                    "id": r.get("id"),
                     "reporter": r.get("issue_reporter_name", "").split("_")[0],
                     "title": r.get("title", ""),
+                    "category": r.get("category", ""),
                     "description": r.get("description", ""),
                     "location": r.get("location", ""),
                     "date": (r.get("upload_time") or "")[:10],
@@ -131,7 +133,8 @@ class BerandaView(ft.Container):
                     "solution_down_vote_count": r.get("solution_down_vote_count", 0),
                     "current_user_support_voted": r.get("current_user_support_voted", 0),
                     "current_user_solution_vote_type": r.get("current_user_solution_vote_type", None),
-                    "status": r.get("latest_status", "")
+                    "status": r.get("latest_status", ""),
+                    "is_logged_in_user": r.get("current_user_support_voted") is not None,
                 })
 
             # create callbacks using closures
