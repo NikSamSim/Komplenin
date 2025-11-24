@@ -96,7 +96,7 @@ class AuthView(ft.Container):
                 # KIRI (Form Area)
                 ft.Container(
                     expand=5,
-                    padding=ft.padding.only(left=60, top=60, right=60, bottom=40), 
+                    padding=ft.padding.only(left=60, top=60, right=60, bottom=20), 
                     bgcolor=BASE["white"],
                     content=ft.Column(
                         controls=[
@@ -107,7 +107,6 @@ class AuthView(ft.Container):
                             ),
                             ft.Container(
                                 content=content_widget,
-                                expand=True,
                                 alignment=ft.alignment.center_left 
                             )
                         ]
@@ -130,19 +129,13 @@ class AuthView(ft.Container):
     def _build_back_button(self, target_state):
         return ft.Container(
             ink=True,                    
-            padding=ft.padding.symmetric(
-                vertical=10, horizontal=4
-            ),                            
+            padding=ft.padding.symmetric(vertical=10, horizontal=4),                            
             on_click=lambda e: self.change_state(target_state),
             content=ft.Row(
                 spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
-                    ft.Icon(
-                        ft.Icons.REPLY,
-                        color=PRIMARY[500],
-                        size=20
-                    ),
+                    ft.Icon(ft.Icons.REPLY, color=PRIMARY[500], size=20),
                     ft.Text(
                         "Kembali",
                         color=PRIMARY[500],
@@ -152,6 +145,7 @@ class AuthView(ft.Container):
                 ]
             )
         )
+
     def _build_stepper_ui(self, current):
         steps = [
             {"id": 1, "label": "Masukkan NIK Anda"},
@@ -189,7 +183,11 @@ class AuthView(ft.Container):
                     )
                 )
         
-        return ft.Row(controls=controls, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        return ft.Row(
+            controls=controls,
+            alignment=ft.MainAxisAlignment.CENTER,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER
+        )
 
     def landing_content(self):
         return ft.Column(
@@ -232,7 +230,7 @@ class AuthView(ft.Container):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         ft.Row(spacing=8, controls=[ft.Checkbox(fill_color=PRIMARY[500]), ft.Text("Ingat saya", style=TEXT_STYLE["p3"], color=NEUTRALS[600])]),
-                        ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
+                        ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=ERROR[600], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
                     ]
                 ),
                 
@@ -243,7 +241,7 @@ class AuthView(ft.Container):
                     alignment=ft.MainAxisAlignment.CENTER,
                     controls=[
                         ft.Text("Tidak memiliki akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
-                        ft.TextButton(content=ft.Text("Buat Akun", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("register_1"))
+                        ft.TextButton(content=ft.Text("Buat Akun", style=TEXT_STYLE["p3"], color=ERROR[600], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("register_1"))
                     ]
                 ),
                 self._build_back_button("landing")
@@ -271,8 +269,6 @@ class AuthView(ft.Container):
                 self._build_back_button("landing")
             ]
         )
-        
-
     def register_content(self):
         step = int(self.current_view.split("_")[1])
         controls_list = []
@@ -312,7 +308,6 @@ class AuthView(ft.Container):
                 ft.Text("Buat Akun", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Mari persiapkan akun Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
                 self._build_stepper_ui(step),
-                ft.Container(height=10),
                 ft.Column(spacing=10, controls=controls_list),
                 ft.Container(height=10),
                 ButtonBox(text=btn_text, width=450, radius=RADIUS["md"], on_click=btn_action),
@@ -320,7 +315,10 @@ class AuthView(ft.Container):
                     alignment=ft.MainAxisAlignment.CENTER,
                     controls=[
                         ft.Text("Sudah punya akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
-                        ft.TextButton(content=ft.Text("Masuk", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("login_citizen"))
+                        ft.TextButton(
+                            content=ft.Text("Masuk", style=TEXT_STYLE["p3"], color=ERROR[600], weight=ft.FontWeight.BOLD),
+                            on_click=lambda e: self.change_state("login_citizen")
+                        )
                     ]
                 ),
                 self._build_back_button(back_target)
@@ -389,7 +387,6 @@ class AuthView(ft.Container):
             self.show_snack(res["message"])
             # Routing logic - bisa disesuaikan dengan session user role jika perlu
             self.page.go("/beranda")
-           
         else:
             self.show_snack(res["message"], is_error=True)
 
