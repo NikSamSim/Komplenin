@@ -47,7 +47,7 @@ def Sidebar(selected="beranda", user_role="tamu", page: object = None):
         route_map = {
             "beranda": "/beranda",
             "riwayat": "/issue_report_list",
-            "laporkan": "/issue_report_list",
+            "laporkan": "/laporkan",
             "dasbor": "/beranda",
         }
 
