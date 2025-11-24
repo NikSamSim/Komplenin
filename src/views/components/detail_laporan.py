@@ -97,6 +97,7 @@ def detail_laporan(
         image_content = ft.Image(
             src=image_src,
             fit=ft.ImageFit.COVER,
+            expand=True,
         )
     
     return ft.Container(
@@ -105,6 +106,7 @@ def detail_laporan(
         content=ft.Column(
             expand=True,
             spacing=20,
+            scroll=ft.ScrollMode.AUTO,
             controls=[
                 ft.Column(
                     spacing=20,
@@ -150,11 +152,11 @@ def detail_laporan(
                                             spacing=15,
                                             controls=[
                                                 ft.Container(
-                                                    height=672,
+                                                    height=370,
                                                     border_radius=RADIUS["md"],
                                                     bgcolor="black",
                                                     clip_behavior=ft.ClipBehavior.HARD_EDGE,
-                                                    content=image_content,
+                                                    content=image_content if image_content else ft.Container(expand=True),
                                                 ),
                                                 ft.Container(
                                                     border_radius=RADIUS["lg"],

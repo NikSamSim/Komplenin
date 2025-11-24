@@ -169,6 +169,7 @@ def komentar_detail(
     
     # SCROLLABLE COMMENTS LIST
     comments_list = ft.Column(
+        expand=True,
         spacing=16,
         scroll=ft.ScrollMode.AUTO,
         controls=[
@@ -183,12 +184,13 @@ def komentar_detail(
             for comment in comments
         ]
     ) if comments else ft.Container(
+        expand=True,
+        alignment=ft.alignment.center,
         content=ft.Text(
             "Belum ada komentar",
             style=TEXT_STYLE["p2"],
             color=NEUTRALS[500],
         ),
-        alignment=ft.alignment.center,
     )
     
     return ft.Container(
