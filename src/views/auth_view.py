@@ -1,7 +1,10 @@
 import flet as ft
+import time
+import threading
 from theme import *
 from controllers.authentication_controller import AuthenticationController
-from controllers.session_controller import SessionController
+from views.components.button_box import ButtonBox
+from views.components.field_input import UniversalInputField
 
 class AuthView(ft.Container):
     def __init__(self, page: ft.Page):
@@ -10,234 +13,383 @@ class AuthView(ft.Container):
         self.expand = True
         self.bgcolor = BASE["white"]
         
-        self.current_view = "landing" 
+        # State Manajemen
+        self.current_view = "loading" 
         
+        # Data Form
         self.form_data = {
             "name": "", "nik": "", "kk": "", "mother_name": "", 
-            "password": "", "confirm_password": "",
-            "govt_id": ""
+            "password": "", "confirm_password": "", "govt_id": ""
         }
 
+        # Render awal
         self._refresh_layout()
+        
+        # Jalankan timer loading
+        self._start_loading_timer()
+
+    def _start_loading_timer(self):
+        def timer():
+            time.sleep(1.5)
+            self.change_state("landing")
+        threading.Thread(target=timer, daemon=True).start()
 
     def _refresh_layout(self):
-        """Helper internal: Memperbarui konten self.content tanpa memanggil self.update()"""
         self.content = ft.Container(
+            expand=True,
             padding=0,
             content=self._get_content_by_state()
         )
 
     def update_view(self):
-        """Mengganti konten dan memaksa redraw"""
         self._refresh_layout()
         self.update()
 
     def change_state(self, new_state):
-        """Mengubah state tampilan"""
-        if new_state in ["landing", "register_1", "login_citizen"]:
-            SessionController.logout()
+        if new_state in ["landing", "register_1", "login_citizen", "login_govt"]:
+            AuthenticationController.logout()
+
+        # Reset form data saat masuk ke flow registrasi baru
+        if new_state == "register_1":
+            self.form_data = {k: "" for k in self.form_data}
             
         self.current_view = new_state
         self.update_view()
 
     def _get_content_by_state(self):
+        if self.current_view == "loading":
+            return self.loading_page()
+        
+        content = None
         if self.current_view == "landing":
-            return self.landing_page()
+            content = self.landing_content()
         elif self.current_view == "login_citizen":
-            return self.login_citizen_form()
+            content = self.login_citizen_content()
         elif self.current_view == "login_govt":
-            return self.login_govt_form()
+            content = self.login_govt_content()
         elif self.current_view.startswith("register"):
-            return self.register_form()
+            content = self.register_content()
         elif self.current_view.startswith("forgot"):
-            return self.forgot_password_form()
+            content = self.forgot_password_content()
+            
+        if content:
+            return self._build_split_layout(content)
         return ft.Container()
+    
+    def loading_page(self):
+        return ft.Container(
+            expand=True,
+            bgcolor=BASE["white"],
+            content=ft.Image(
+                src="assets/logo/Loading Page.png",
+                fit=ft.ImageFit.COVER,
+                width=float("inf"),
+                height=float("inf")
+            )
+        )
 
-    # --- PAGES ---
-
-    def landing_page(self):
+    def _build_split_layout(self, content_widget):
         return ft.Row(
             expand=True,
+            spacing=0,
             controls=[
+                # KIRI (Form Area)
                 ft.Container(
                     expand=5,
-                    padding=PADDING["xxl"],
+                    padding=ft.padding.only(left=60, top=60, right=60, bottom=40), 
                     bgcolor=BASE["white"],
                     content=ft.Column(
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        horizontal_alignment=ft.CrossAxisAlignment.START,
-                        spacing=SPACING["lg"],
                         controls=[
-                            ft.Image(src="assets/logo/logo-main.png", width=150),
-                            ft.Text("Selamat Datang!", style=TEXT_STYLE["t1"], color=PRIMARY[900]),
-                            ft.Text(
-                                "Pilih peran Anda untuk mulai berkontribusi dalam mewujudkan lingkungan yang lebih baik.",
-                                style=TEXT_STYLE["p1"], color=NEUTRALS[500], width=400
+                            ft.Container(
+                                content=ft.Image(src="assets/logo/logo-main.png", width=150),
+                                alignment=ft.alignment.top_left,
+                                padding=ft.padding.only(bottom=20)
                             ),
-                            ft.Column(
-                                spacing=SPACING["md"],
-                                controls=[
-                                    self._build_button("Warga", PRIMARY[500], lambda e: self.change_state("login_citizen")),
-                                    self._build_button("Pemerintah", PRIMARY[500], lambda e: self.change_state("login_govt")),
-                                    self._build_button("Sebagai Tamu", NEUTRALS[500], lambda e: self.page.go("/issue_report_list")), 
-                                ]
+                            ft.Container(
+                                content=content_widget,
+                                expand=True,
+                                alignment=ft.alignment.center_left 
                             )
                         ]
                     )
                 ),
+                # KANAN (Gambar Hero Full)
                 ft.Container(
                     expand=4,
-                    bgcolor=PRIMARY[600],
-                    padding=PADDING["xxl"],
-                    content=ft.Column(
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        horizontal_alignment=ft.CrossAxisAlignment.END,
-                        controls=[
-                            ft.Text("Untuk Kota\nYang Lebih\nBaik", 
-                                   style=TEXT_STYLE["t1"], 
-                                   color=BASE["white"], 
-                                   text_align=ft.TextAlign.RIGHT,
-                                   size=64)
-                        ]
+                    padding=0,
+                    content=ft.Image(
+                        src="assets/logo/Auth-image.png",
+                        fit=ft.ImageFit.COVER,
+                        width=float("inf"),
+                        height=float("inf")
                     )
                 )
             ]
         )
+        
+    def _build_back_button(self, target_state):
+        return ft.Container(
+            ink=True,                    
+            padding=ft.padding.symmetric(
+                vertical=10, horizontal=4
+            ),                            
+            on_click=lambda e: self.change_state(target_state),
+            content=ft.Row(
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Icon(
+                        ft.Icons.REPLY,
+                        color=PRIMARY[500],
+                        size=20
+                    ),
+                    ft.Text(
+                        "Kembali",
+                        color=PRIMARY[500],
+                        weight=ft.FontWeight.W_600,
+                        size=14
+                    )
+                ]
+            )
+        )
+    def _build_stepper_ui(self, current):
+        steps = [
+            {"id": 1, "label": "Masukkan NIK Anda"},
+            {"id": 2, "label": "Konfirmasi data diri Anda"},
+            {"id": 3, "label": "Buat kata sandi Anda"}
+        ]
+        
+        controls = []
+        for step in steps:
+            i = step["id"]
+            color = PRIMARY[500] if i <= current else NEUTRALS[300]
+            
+            step_indicator = ft.Column(
+                spacing=4,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Container(
+                        width=30, height=30,
+                        border_radius=15,
+                        bgcolor=color,
+                        alignment=ft.alignment.center,
+                        content=ft.Text(str(i), color="white", size=12, weight="bold")
+                    ),
+                    ft.Text(step["label"], size=10, color=color, weight=ft.FontWeight.BOLD)
+                ]
+            )
+            controls.append(step_indicator)
+            
+            if i < 3:
+                controls.append(
+                    ft.Container(
+                        height=2, width=60, 
+                        bgcolor=color if i < current else NEUTRALS[200],
+                        margin=ft.margin.only(bottom=15)
+                    )
+                )
+        
+        return ft.Row(controls=controls, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER)
 
-    def login_citizen_form(self):
-        self.nik_field = self._build_textfield("NIK", "Masukkan NIK Anda")
-        self.pass_field = self._build_textfield("Kata Sandi", "Masukkan Kata Sandi", is_password=True)
-
-        return self._build_auth_layout(
-            title="Masuk",
-            subtitle="Masuk untuk mengakses akun Komplenin Anda",
+    def landing_content(self):
+        return ft.Column(
+            spacing=24,
+            scroll=ft.ScrollMode.AUTO,
             controls=[
+                ft.Text("Selamat Datang!", style=TEXT_STYLE["t1"], color=PRIMARY[900]), 
+                ft.Text(
+                    "Pilih peran Anda untuk mulai berkontribusi dalam mewujudkan lingkungan yang lebih baik.",
+                    style=TEXT_STYLE["p1"], color=NEUTRALS[500], width=450
+                ),
+                ft.Column(
+                    spacing=16,
+                    controls=[
+                        ButtonBox(text="Warga", width=450, radius=RADIUS["md"], on_click=lambda: self.change_state("login_citizen")),
+                        ButtonBox(text="Pemerintah", width=450, radius=RADIUS["md"], on_click=lambda: self.change_state("login_govt")),
+                        ButtonBox(text="Sebagai Tamu", width=450, radius=RADIUS["md"], on_click=lambda: self.page.go("/issue_report_list")),
+                    ]
+                )
+            ]
+        )
+
+    def login_citizen_content(self):
+        self.nik_field = UniversalInputField(placeholder="Masukkan NIK Anda", filled=True)
+        self.pass_field = UniversalInputField(placeholder="Masukkan Kata Sandi", password=True, can_reveal_password=True, filled=True)
+
+        return ft.Column(
+            spacing=16, width=450,
+            controls=[
+                ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
+                ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
+                
+                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
                 self.nik_field,
+                
+                ft.Text("Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
                 self.pass_field,
+
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        ft.TextButton("Lupa Kata Sandi?", on_click=lambda e: self.change_state("forgot_1"))
+                        ft.Row(spacing=8, controls=[ft.Checkbox(fill_color=PRIMARY[500]), ft.Text("Ingat saya", style=TEXT_STYLE["p3"], color=NEUTRALS[600])]),
+                        ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
                     ]
                 ),
-                self._build_button("Masuk", PRIMARY[500], self.handle_login_citizen),
-                self._build_link_text("Tidak memiliki akun?", "Buat Akun", lambda e: self.change_state("register_1"))
-            ],
-            on_back=lambda e: self.change_state("landing")
+                
+                ft.Container(height=10),
+                ButtonBox(text="Masuk", width=450, radius=RADIUS["md"], on_click=lambda: self.handle_login_citizen(None)),
+                
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    controls=[
+                        ft.Text("Tidak memiliki akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
+                        ft.TextButton(content=ft.Text("Buat Akun", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("register_1"))
+                    ]
+                ),
+                self._build_back_button("landing")
+            ]
         )
 
-    def login_govt_form(self):
-        self.govt_id_field = self._build_textfield("ID Pemerintah", "Masukkan ID Pemerintah")
-        self.pass_field = self._build_textfield("Kata Sandi", "Masukkan Kata Sandi", is_password=True)
+    def login_govt_content(self):
+        self.govt_id_field = UniversalInputField(placeholder="Masukkan ID Pemerintah", filled=True)
+        self.pass_field = UniversalInputField(placeholder="Masukkan Kata Sandi", password=True, can_reveal_password=True, filled=True)
 
-        return self._build_auth_layout(
-            title="Masuk (Pemerintah)",
-            subtitle="Akses khusus pegawai pemerintahan kota",
+        return ft.Column(
+            spacing=16, width=450,
             controls=[
+                ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
+                ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
+                
+                ft.Text("ID Pemerintah*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
                 self.govt_id_field,
+                
+                ft.Text("Kata Sandi*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
                 self.pass_field,
-                self._build_button("Masuk", PRIMARY[500], self.handle_login_govt),
-            ],
-            on_back=lambda e: self.change_state("landing")
-        )
 
-    def register_form(self):
+                ft.Container(height=10),
+                ButtonBox(text="Masuk", width=450, radius=RADIUS["md"], on_click=lambda: self.handle_login_govt(None)),
+                self._build_back_button("landing")
+            ]
+        )
+        
+
+    def register_content(self):
         step = int(self.current_view.split("_")[1])
-        controls = []
+        controls_list = []
         btn_text = "Lanjut"
         btn_action = None
+        back_target = "login_citizen" if step == 1 else f"register_{step-1}"
 
         if step == 1:
-            self.reg_name = self._build_textfield("Nama Lengkap", "Nama sesuai KTP", value=self.form_data["name"])
-            self.reg_nik = self._build_textfield("NIK", "Nomor Induk Kependudukan", value=self.form_data["nik"])
-            controls = [self.reg_name, self.reg_nik]
-            btn_action = lambda e: self.handle_register_step_1()
+            self.reg_name = UniversalInputField(placeholder="Nama sesuai KTP", value=self.form_data["name"], filled=True)
+            self.reg_nik = UniversalInputField(placeholder="Nomor Induk Kependudukan", value=self.form_data["nik"], filled=True)
+            controls_list = [
+                ft.Text("Nama Lengkap*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_name,
+                ft.Text("NIK*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_nik
+            ]
+            btn_action = lambda: self.handle_register_step_1()
         elif step == 2:
-            self.reg_kk = self._build_textfield("Nomor KK", "Nomor Kartu Keluarga", value=self.form_data["kk"])
-            self.reg_mother = self._build_textfield("Nama Ibu Kandung", "Sesuai Kartu Keluarga", value=self.form_data["mother_name"])
-            controls = [self.reg_kk, self.reg_mother]
-            btn_action = lambda e: self.handle_register_step_2_and_validate() 
+            self.reg_kk = UniversalInputField(placeholder="Nomor Kartu Keluarga", value=self.form_data["kk"], filled=True)
+            self.reg_mother = UniversalInputField(placeholder="Sesuai Kartu Keluarga", value=self.form_data["mother_name"], filled=True)
+            controls_list = [
+                ft.Text("Nomor KK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_kk,
+                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_mother
+            ]
+            btn_action = lambda: self.handle_register_step_2_and_validate() 
         elif step == 3:
-            self.reg_pass = self._build_textfield("Buat Kata Sandi", "Minimal 8 karakter", is_password=True)
-            self.reg_confirm = self._build_textfield("Konfirmasi Kata Sandi", "Ulangi kata sandi", is_password=True)
-            controls = [self.reg_pass, self.reg_confirm]
-            btn_text = "Daftar"
-            btn_action = lambda e: self.handle_register_final()
+            self.reg_pass = UniversalInputField(placeholder="Minimal 8 karakter", password=True, can_reveal_password=True, filled=True)
+            self.reg_confirm = UniversalInputField(placeholder="Ulangi kata sandi", password=True, can_reveal_password=True, filled=True)
+            controls_list = [
+                ft.Text("Buat Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_pass,
+                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_confirm
+            ]
+            btn_text = "Buat Akun"
+            btn_action = lambda: self.handle_register_final()
 
-        return self._build_auth_layout(
-            title="Buat Akun",
-            subtitle="Mari persiapkan akun Anda",
+        return ft.Column(
+            spacing=16, width=450,
             controls=[
-                self._build_stepper(step, 3),
-                ft.Column(spacing=SPACING["md"], controls=controls),
-                self._build_button(btn_text, PRIMARY[500], btn_action),
-                self._build_link_text("Sudah punya akun?", "Masuk", lambda e: self.change_state("login_citizen"))
-            ],
-            on_back=lambda e: self.change_state(f"register_{step-1}" if step > 1 else "login_citizen")
+                ft.Text("Buat Akun", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
+                ft.Text("Mari persiapkan akun Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
+                self._build_stepper_ui(step),
+                ft.Container(height=10),
+                ft.Column(spacing=10, controls=controls_list),
+                ft.Container(height=10),
+                ButtonBox(text=btn_text, width=450, radius=RADIUS["md"], on_click=btn_action),
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    controls=[
+                        ft.Text("Sudah punya akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
+                        ft.TextButton(content=ft.Text("Masuk", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("login_citizen"))
+                    ]
+                ),
+                self._build_back_button(back_target)
+            ]
         )
 
-    def forgot_password_form(self):
+    def forgot_password_content(self):
         step = int(self.current_view.split("_")[1])
-        if step == 1:
-            self.forgot_nik = self._build_textfield("NIK", "Nomor Induk Kependudukan")
-            self.forgot_mother = self._build_textfield("Nama Ibu Kandung", "Untuk verifikasi keamanan")
-            return self._build_auth_layout(
-                title="Lupa Kata Sandi",
-                subtitle="Konfirmasi identitas Anda untuk memulihkan kata sandi",
-                controls=[
-                    self.forgot_nik, 
-                    self.forgot_mother,
-                    self._build_button("Verifikasi", PRIMARY[500], self.handle_forgot_validate)
-                ],
-                on_back=lambda e: self.change_state("login_citizen")
-            )
-        elif step == 2:
-            self.forgot_pass = self._build_textfield("Kata Sandi Baru", "Buat sandi baru", is_password=True)
-            self.forgot_confirm = self._build_textfield("Konfirmasi Kata Sandi", "Ulangi sandi baru", is_password=True)
-            return self._build_auth_layout(
-                title="Ubah Kata Sandi",
-                subtitle="Silakan atur kata sandi baru untuk akun Anda",
-                controls=[
-                    self.forgot_pass,
-                    self.forgot_confirm,
-                    self._build_button("Ubah", PRIMARY[500], self.handle_forgot_final)
-                ],
-                on_back=lambda e: self.change_state("forgot_1")
-            )
+        controls_list = []
+        btn_text = "Verifikasi"
+        btn_action = None
+        back_target = "login_citizen"
 
-    # --- HANDLERS ---
+        if step == 1:
+            self.forgot_nik = UniversalInputField(placeholder="Nomor Induk Kependudukan", filled=True)
+            self.forgot_mother = UniversalInputField(placeholder="Untuk verifikasi keamanan", filled=True)
+            controls_list = [
+                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_nik,
+                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_mother
+            ]
+            btn_action = lambda: self.handle_forgot_validate(None)
+        elif step == 2:
+            back_target = "forgot_1"
+            btn_text = "Ubah Password"
+            self.forgot_pass = UniversalInputField(placeholder="Buat sandi baru", password=True, can_reveal_password=True, filled=True)
+            self.forgot_confirm = UniversalInputField(placeholder="Ulangi sandi baru", password=True, can_reveal_password=True, filled=True)
+            controls_list = [
+                ft.Text("Kata Sandi Baru", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_pass,
+                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_confirm
+            ]
+            btn_action = lambda: self.handle_forgot_final(None)
+
+        return ft.Column(
+            spacing=16, width=450,
+            controls=[
+                ft.Text("Lupa Kata Sandi" if step == 1 else "Ubah Kata Sandi", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
+                ft.Text("Konfirmasi identitas Anda" if step == 1 else "Buat kata sandi baru", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
+                ft.Container(height=10),
+                ft.Column(spacing=10, controls=controls_list),
+                ft.Container(height=10),
+                ButtonBox(text=btn_text, width=450, radius=RADIUS["md"], on_click=btn_action),
+                self._build_back_button(back_target)
+            ]
+        )
 
     def show_snack(self, message, is_error=False):
-        if self.page:
-            self.page.snack_bar = ft.SnackBar(
-                content=ft.Text(message),
-                bgcolor=ERROR[500] if is_error else SUCCESS[500]
-            )
-            self.page.snack_bar.open = True
-            self.page.update()
+        self.page.snack_bar = ft.SnackBar(
+            content=ft.Text(message),
+            bgcolor=ERROR[500] if is_error else SUCCESS[500]
+        )
+        self.page.snack_bar.open = True
+        self.page.update()
 
     def handle_login_citizen(self, e):
-        SessionController.logout()
+        AuthenticationController.logout()
         res = AuthenticationController.login_as_citizen(self.nik_field.value, self.pass_field.value)
         self._handle_auth_response(res)
 
     def handle_login_govt(self, e):
-        SessionController.logout()
+        AuthenticationController.logout()
         res = AuthenticationController.login_as_government(self.govt_id_field.value, self.pass_field.value)
         self._handle_auth_response(res)
 
     def _handle_auth_response(self, res):
-        """Menangani respon login dan mengarahkan user berdasarkan role"""
         if res["ok"]:
             self.show_snack(res["message"])
-            
-            # Routing Berdasarkan Role
-            user = SessionController.get_user()
-            if user and user.get_role() == "government":
-                self.page.go("/beranda") # Pemerintah ke Beranda
-            else:
-                self.page.go("/issue_report_list") # Warga ke Riwayat (atau List Laporan)
-                
+            # Routing logic - bisa disesuaikan dengan session user role jika perlu
+            self.page.go("/beranda")
+           
         else:
             self.show_snack(res["message"], is_error=True)
 
@@ -252,14 +404,12 @@ class AuthView(ft.Container):
     def handle_register_step_2_and_validate(self):
         self.form_data["kk"] = self.reg_kk.value
         self.form_data["mother_name"] = self.reg_mother.value
-        
         res = AuthenticationController.validate_registration(
             name=self.form_data["name"],
             national_id=self.form_data["nik"],
             family_card_id=self.form_data["kk"],
             mother_name=self.form_data["mother_name"]
         )
-        
         if res["ok"]:
             self.show_snack("Data Valid. Silakan buat password.")
             self.change_state("register_3")
@@ -271,7 +421,6 @@ class AuthView(ft.Container):
             self.reg_pass.value, 
             self.reg_confirm.value
         )
-        
         if res["ok"]:
             self.show_snack("Registrasi Berhasil! Silakan Masuk.")
             self.change_state("login_citizen")
@@ -298,67 +447,3 @@ class AuthView(ft.Container):
             self.change_state("login_citizen")
         else:
             self.show_snack(res["message"], True)
-
-    # --- COMPONENTS ---
-
-    def _build_auth_layout(self, title, subtitle, controls, on_back):
-        return ft.Row(
-            alignment=ft.MainAxisAlignment.CENTER,
-            controls=[
-                ft.Column(
-                    width=400,
-                    spacing=SPACING["lg"],
-                    controls=[
-                        ft.IconButton(icon=ft.Icons.ARROW_BACK, on_click=on_back),
-                        ft.Text(title, style=TEXT_STYLE["t2"], color=PRIMARY[900]),
-                        ft.Text(subtitle, style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
-                        ft.Column(spacing=SPACING["md"], controls=controls)
-                    ]
-                )
-            ]
-        )
-
-    def _build_textfield(self, label, hint, value="", is_password=False):
-        return ft.TextField(
-            label=label,
-            hint_text=hint,
-            value=value,
-            password=is_password,
-            can_reveal_password=is_password,
-            text_style=TEXT_STYLE["p2"],
-            border_radius=RADIUS["md"],
-            bgcolor=NEUTRALS[50],
-            color=BASE["black"]
-        )
-
-    def _build_button(self, text, bg_color, on_click):
-        return ft.ElevatedButton(
-            text=text,
-            style=ft.ButtonStyle(
-                shape=ft.RoundedRectangleBorder(radius=RADIUS["md"]),
-                bgcolor=bg_color,
-                color=BASE["white"],
-                text_style=TEXT_STYLE["btn_lg"],
-                padding=PADDING["lg"]
-            ),
-            width=400,
-            on_click=on_click
-        )
-
-    def _build_link_text(self, text, link_text, on_click):
-        return ft.Row(
-            alignment=ft.MainAxisAlignment.CENTER,
-            controls=[
-                ft.Text(text, style=TEXT_STYLE["p3"]),
-                ft.TextButton(link_text, style=ft.ButtonStyle(color=PRIMARY[500]), on_click=on_click)
-            ]
-        )
-
-    def _build_stepper(self, current, total):
-        controls = []
-        for i in range(1, total + 1):
-            color = PRIMARY[500] if i <= current else NEUTRALS[300]
-            controls.append(ft.Icon(ft.Icons.CIRCLE, color=color, size=12))
-            if i < total:
-                controls.append(ft.Container(width=50, height=2, bgcolor=color))
-        return ft.Row(alignment=ft.MainAxisAlignment.CENTER, controls=controls)
