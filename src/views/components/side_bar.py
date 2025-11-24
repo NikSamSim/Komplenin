@@ -1,9 +1,9 @@
 import flet as ft
 from flet import Icons
 from theme import *
+from controllers.session_controller import SessionController
 
-
-def Sidebar(selected="beranda", user_role="tamu", page: object = None):
+def Sidebar(selected="beranda", page: object = None):
     # --- ITEM MENU ---
     def menu_item(icon, label, key):
         is_active = (selected == key)
@@ -61,11 +61,9 @@ def Sidebar(selected="beranda", user_role="tamu", page: object = None):
 
         return item
 
-    if user_role == "pemerintah":
+    if SessionController.get_user_role() == "government":
         sidebar_menu = [
-            menu_item(Icons.DASHBOARD, "Dasbor", "dasbor"),
-            menu_item(Icons.HISTORY, "Riwayat", "riwayat"),
-            menu_item(Icons.UPLOAD, "Laporkan", "laporkan"),
+            menu_item(Icons.DASHBOARD, "Beranda", "beranda"),
         ]
     else:  # tamu atau warga
         sidebar_menu = [
