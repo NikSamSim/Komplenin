@@ -25,9 +25,8 @@ class SolutionVote(BaseEntity):
             raise ValueError("Solution vote is not valid")
         
     def validate_update(self):
-        if self.__id is None:
-            raise ValueError("Solution vote must have id to update")
-        
+        # For update we rely on (user_id, issue_report_id) as natural key,
+        # so id is not strictly required.
         if self.__user_id is None:
             raise ValueError("Solution vote must have user id")
         

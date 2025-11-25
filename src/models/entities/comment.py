@@ -6,7 +6,13 @@ class Comment(BaseEntity):
         self.__id = record.get("id")
         self.__user_id = record.get("user_id")
         self.__issue_report_id = record.get("issue_report_id")
-        self.__upload_time = datetime.fromisoformat(record.get("upload_time"))
+        upload_time_value = record.get("upload_time")
+        if isinstance(upload_time_value, datetime):
+            self.__upload_time = upload_time_value
+        elif upload_time_value:
+            self.__upload_time = datetime.fromisoformat(upload_time_value)
+        else:
+            self.__upload_time = datetime.now()
         self.__content = record.get("content")
 
         # extra sender info
@@ -17,7 +23,7 @@ class Comment(BaseEntity):
         return {
             "user_id" : self.__user_id,
             "issue_report_id" : self.__issue_report_id,
-            "upload_time" : self.__upload_time,
+            "upload_time" : self.__upload_time.isoformat(),
             "content" : self.__content
         }
     
@@ -47,9 +53,8 @@ class Comment(BaseEntity):
         if self.__upload_time is None:
             raise ValueError("upload_time cannot be None")
 
-        # make sure upload_time is string
-        if isinstance(self.__upload_time, datetime):
-            self.__upload_time = self.__upload_time.isoformat()
+        if not isinstance(self.__upload_time, datetime):
+            self.__upload_time = datetime.fromisoformat(str(self.__upload_time))
     
     # Getter
     def get_id(self):
@@ -83,8 +88,11 @@ class Comment(BaseEntity):
 
     def set_upload_time(self, upload_time):
         if isinstance(upload_time, datetime):
-            upload_time = upload_time.isoformat()
-        self.__upload_time = upload_time
+            self.__upload_time = upload_time
+        elif upload_time:
+            self.__upload_time = datetime.fromisoformat(str(upload_time))
+        else:
+            self.__upload_time = datetime.now()
 
     def set_content(self, content: str):
         if not content or content.strip() == "":
