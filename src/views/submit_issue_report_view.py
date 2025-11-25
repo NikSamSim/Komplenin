@@ -1,11 +1,8 @@
 import flet as ft
 import os
-from pathlib import Path
-from typing import Optional
-
 from theme import SPACING, TEXT_STYLE, NEUTRALS, PRIMARY, RADIUS, PADDING, ERROR
 from controllers.issue_report_controller import IssueReportController
-
+from views.components.header import HeaderProfileOnly
 
 class SubmitIssueReportView(ft.Container):
     MAX_FILE_SIZE_MB = 10
@@ -17,35 +14,33 @@ class SubmitIssueReportView(ft.Container):
         self.expand = True
         page.theme_mode = ft.ThemeMode.LIGHT
 
-        self.selected_file_path: Optional[str] = None
+        self.selected_file_path = None
         self.selected_file_size = 0
         self.is_submitting = False
 
-        # =================================
-        # INPUT FIELD DEFINITIONS (FIXED)
-        # =================================
+        # --- HEADER ---
+        self.header = HeaderProfileOnly(page)
 
-        # JUDUL
+        # --- INPUT FIELDS ---
         self.title_input = ft.TextField(
             hint_text="Masukkan judul laporan",
             color=NEUTRALS[900],
             border_radius=RADIUS["sm"],
             filled=True,
             bgcolor=NEUTRALS[50],
-            border_color=NEUTRALS[300],
+            border_color=NEUTRALS[300]
         )
         self.title_field = ft.Column(
             spacing=4,
             controls=[
                 ft.Row([
                     ft.Text("Judul Laporan", style=TEXT_STYLE["p3"], color=NEUTRALS[900]),
-                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500]),
+                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500])
                 ]),
                 self.title_input
             ]
         )
 
-        # KATEGORI
         self.category_input = ft.Dropdown(
             hint_text="Pilih kategori laporan",
             options=[ft.dropdown.Option(k) for k in IssueReportController.issue_report_category_options()],
@@ -54,20 +49,19 @@ class SubmitIssueReportView(ft.Container):
             bgcolor=NEUTRALS[50],
             border_color=NEUTRALS[300],
             border_radius=RADIUS["sm"],
-            expand=True,
+            expand=True
         )
         self.category_field = ft.Column(
             spacing=4,
             controls=[
                 ft.Row([
                     ft.Text("Kategori", style=TEXT_STYLE["p3"], color=NEUTRALS[900]),
-                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500]),
+                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500])
                 ]),
                 self.category_input
             ]
         )
 
-        # DESKRIPSI
         self.description_input = ft.TextField(
             hint_text="Masukkan deskripsi laporan",
             color=NEUTRALS[900],
@@ -76,48 +70,46 @@ class SubmitIssueReportView(ft.Container):
             border_radius=RADIUS["sm"],
             filled=True,
             bgcolor=NEUTRALS[50],
-            border_color=NEUTRALS[300],
+            border_color=NEUTRALS[300]
         )
         self.description_field = ft.Column(
             spacing=4,
             controls=[
                 ft.Row([
                     ft.Text("Deskripsi Laporan", style=TEXT_STYLE["p3"], color=NEUTRALS[900]),
-                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500]),
+                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500])
                 ]),
                 self.description_input
             ]
         )
 
-        # LOKASI
         self.location_input = ft.TextField(
             hint_text="Masukkan lokasi masalah",
             color=NEUTRALS[900],
             border_radius=RADIUS["sm"],
             filled=True,
             bgcolor=NEUTRALS[50],
-            border_color=NEUTRALS[300],
+            border_color=NEUTRALS[300]
         )
         self.location_field = ft.Column(
             spacing=4,
             controls=[
                 ft.Row([
                     ft.Text("Lokasi Masalah", style=TEXT_STYLE["p3"], color=NEUTRALS[900]),
-                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500]),
+                    ft.Text("*", style=TEXT_STYLE["p3"], color=ERROR[500])
                 ]),
                 self.location_input
             ]
         )
 
-        # FILE PICKER
+        # --- FILE PICKER ---
         self.file_picker = ft.FilePicker(on_result=self._on_file_picker_result)
 
         self.upload_inner_content = ft.Container(
             content=self._build_upload_placeholder(),
             expand=True,
-            alignment=ft.alignment.center,
+            alignment=ft.alignment.center
         )
-
         self.upload_box = ft.GestureDetector(
             on_tap=lambda e: self.file_picker.pick_files(allow_multiple=False),
             mouse_cursor=ft.MouseCursor.CLICK,
@@ -128,11 +120,11 @@ class SubmitIssueReportView(ft.Container):
                 border_radius=RADIUS["sm"],
                 bgcolor=NEUTRALS[50],
                 width=420,
-                height=240,
+                height=240
             )
         )
 
-        # SUBMIT BUTTON
+        # --- SUBMIT BUTTON ---
         self.submit_btn = ft.ElevatedButton(
             "Kirim",
             icon=ft.Icons.SEND,
@@ -140,28 +132,28 @@ class SubmitIssueReportView(ft.Container):
                 shape=ft.RoundedRectangleBorder(radius=RADIUS["sm"]),
                 color="#FFFFFF",
                 bgcolor=PRIMARY[500],
-                padding=15,
+                padding=15
             ),
             on_click=self._on_submit,
             width=140,
-            height=48,
+            height=48
         )
 
-        # MAIN PAGE LAYOUT
+        # --- MAIN LAYOUT ---
         self.content = ft.Container(
-            padding=ft.padding.symmetric(horizontal=20, vertical=40),
+            padding=0,
             expand=True,
             content=ft.Column(
                 spacing=SPACING["lg"],
                 expand=True,
                 controls=[
+                    self.header,
                     ft.Text("Laporkan Masalah", style=TEXT_STYLE["t2"], color=NEUTRALS[900]),
                     ft.Text(
                         "Menemukan masalah di sekitar Anda? Isi formulir ini agar dapat segera ditindaklanjuti.",
                         style=TEXT_STYLE["p2"],
-                        color=NEUTRALS[700],
+                        color=NEUTRALS[700]
                     ),
-
                     ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         vertical_alignment=ft.CrossAxisAlignment.START,
@@ -181,20 +173,18 @@ class SubmitIssueReportView(ft.Container):
                                                 ft.Text(
                                                     "Masukkan informasi laporan Anda sesuai kolom di bawah ini",
                                                     style=TEXT_STYLE["p3"],
-                                                    color=NEUTRALS[700],
+                                                    color=NEUTRALS[700]
                                                 ),
                                                 self.title_field,
                                                 self.category_field,
                                                 self.description_field,
-                                                self.location_field,
-                                            ],
-                                        ),
-                                    ),
-                                ),
+                                                self.location_field
+                                            ]
+                                        )
+                                    )
+                                )
                             ),
-
                             ft.Container(width=30),
-
                             ft.Container(
                                 width=460,
                                 content=ft.Card(
@@ -212,31 +202,35 @@ class SubmitIssueReportView(ft.Container):
                                                 ft.Text(
                                                     "Hanya mendukung file .jpg dan .png (maksimal 10 MB)",
                                                     style=TEXT_STYLE["p4"],
-                                                    color=NEUTRALS[600],
+                                                    color=NEUTRALS[600]
                                                 ),
                                                 ft.Row(
                                                     alignment=ft.MainAxisAlignment.END,
-                                                    controls=[self.submit_btn],
-                                                ),
-                                            ],
-                                        ),
-                                    ),
-                                ),
-                            ),
-                        ],
-                    ),
-                ],
-            ),
+                                                    controls=[self.submit_btn]
+                                                )
+                                            ]
+                                        )
+                                    )
+                                )
+                            )
+                        ]
+                    )
+                ]
+            )
         )
 
-        self.content_container = ft.Container(expand=True, content=self.content)
+        self.content_container = ft.Container(
+            expand=True,
+            padding=ft.padding.only(top=-6),
+            content=self.content
+        )
 
         try:
             self.page.overlay.append(self.file_picker)
         except:
             pass
 
-    # FILE PLACEHOLDER ===============
+    # --- PLACEHOLDER UPLOAD ---
     def _build_upload_placeholder(self):
         if not self.selected_file_path:
             return ft.Column(
@@ -246,13 +240,12 @@ class SubmitIssueReportView(ft.Container):
                     ft.Icon(ft.Icons.CLOUD_UPLOAD, size=48, color=PRIMARY[400]),
                     ft.Text("Seret file Anda atau", style=TEXT_STYLE["p3"], color=NEUTRALS[700]),
                     ft.Text("Telusuri", style=TEXT_STYLE["p3"], color=PRIMARY[500]),
-                    ft.Text("File maksimal 10 MB, hanya JPG/PNG", style=TEXT_STYLE["p4"], color=NEUTRALS[600]),
-                ],
+                    ft.Text("File maksimal 10 MB, hanya JPG/PNG", style=TEXT_STYLE["p4"], color=NEUTRALS[600])
+                ]
             )
         else:
             name = os.path.basename(self.selected_file_path)
             size_kb = int(self.selected_file_size / 1024)
-
             return ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
@@ -260,52 +253,42 @@ class SubmitIssueReportView(ft.Container):
                         spacing=2,
                         controls=[
                             ft.Text(name, style=TEXT_STYLE["p2"]),
-                            ft.Text(f"{size_kb} KB", style=TEXT_STYLE["p4"]),
-                        ],
+                            ft.Text(f"{size_kb} KB", style=TEXT_STYLE["p4"])
+                        ]
                     ),
-                    ft.IconButton(
-                        ft.Icons.CLOSE,
-                        icon_color=ERROR[500],
-                        on_click=self._on_remove_file
-                    ),
-                ],
+                    ft.IconButton(ft.Icons.CLOSE, icon_color=ERROR[500], on_click=self._on_remove_file)
+                ]
             )
 
-    # FILE PICKER ====================
-    def _on_file_picker_result(self, e: ft.FilePickerResultEvent):
+    # --- FILE PICKER RESULT ---
+    def _on_file_picker_result(self, e):
         try:
             if not e.files:
                 return
-
             picked = e.files[0]
             path = getattr(picked, "path", None) or picked.name
-
-            # Validate extension
             ext = path.split(".")[-1].lower()
             if ext not in self.ALLOWED_EXT:
                 self._show_snack("Format file harus JPG atau PNG", negative=True)
                 return
-
-            # Validate size
             size = os.path.getsize(path)
             if size > self.MAX_FILE_SIZE_MB * 1024 * 1024:
                 self._show_snack("Ukuran file tidak boleh lebih dari 10 MB", negative=True)
                 return
-
             self.selected_file_path = path
             self.selected_file_size = size
             self.upload_inner_content.content = self._build_upload_placeholder()
             self.update()
-
         except Exception as ex:
             self._show_snack(f"Gagal memilih file: {ex}", negative=True)
 
+    # --- REMOVE FILE ---
     def _on_remove_file(self, e=None):
         self.selected_file_path = None
         self.upload_inner_content.content = self._build_upload_placeholder()
         self.update()
 
-    # VALIDATION ======================
+    # --- VALIDATE FORM ---
     def _validate_form(self):
         if not self.title_input.value.strip():
             return False, "Judul laporan harus diisi"
@@ -319,30 +302,26 @@ class SubmitIssueReportView(ft.Container):
             return False, "Silakan unggah bukti laporan"
         return True, None
 
-    # SUBMIT ==========================
+    # --- SUBMIT FORM ---
     def _on_submit(self, e):
         if self.is_submitting:
             return
-
         ok, msg = self._validate_form()
         if not ok:
             self._show_snack(msg, negative=True)
             return
-
         self.is_submitting = True
         self.submit_btn.disabled = True
         self.submit_btn.text = "Mengirim..."
         self.update()
-
         try:
             res = IssueReportController.create_issue_report(
                 self.title_input.value,
                 self.category_input.value,
                 self.description_input.value,
                 self.location_input.value,
-                self.selected_file_path,
+                self.selected_file_path
             )
-
             if isinstance(res, dict) and res.get("ok"):
                 self._show_snack("Laporan berhasil dikirim")
                 self.title_input.value = ""
@@ -352,21 +331,20 @@ class SubmitIssueReportView(ft.Container):
                 self._on_remove_file()
             else:
                 self._show_snack(res.get("message", "Gagal mengirim laporan"), negative=True)
-
         except Exception as ex:
             self._show_snack(f"Gagal mengirim laporan: {ex}", negative=True)
-
         self.is_submitting = False
         self.submit_btn.disabled = False
         self.submit_btn.text = "Kirim"
         self.update()
 
-    # SNACKBAR
-    def _show_snack(self, msg: str, negative: bool = False):
+    # --- SHOW SNACKBAR ---
+    def _show_snack(self, msg, negative=False):
         bgcolor = ERROR[100] if negative else NEUTRALS[800]
         self.page.snack_bar = ft.SnackBar(ft.Text(msg), bgcolor=bgcolor)
         self.page.snack_bar.open = True
         self.page.update()
 
+    # --- BUILD ---
     def build(self):
         return self.content_container
