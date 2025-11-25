@@ -133,6 +133,126 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
     if comments_data is None:
         comments_data = []
     
+    # Function to handle comment submission
+    def handle_send_comment(comment_text: str):
+        if not issue_id:
+            return
+        try:
+            resp = IssueReportDetailController.submit_comment(issue_id, comment_text)
+            if isinstance(resp, dict) and resp.get("ok"):
+                # Reload comments after successful submission
+                comments_resp = IssueReportDetailController.get_comments(issue_id)
+                if isinstance(comments_resp, dict) and comments_resp.get("ok"):
+                    # Update the dialog with new comments
+                    new_comments = comments_resp.get("comments", [])
+                    # Recreate the detail view with updated comments
+                    update_detail_dialog_content(page, report_data, new_comments)
+            else:
+                # Show error message
+                error_msg = resp.get("message", "Gagal mengirim komentar")
+                page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
+                page.snack_bar.open = True
+                page.update()
+        except Exception as e:
+            page.snack_bar = ft.SnackBar(content=ft.Text(f"Error: {str(e)}"), bgcolor="red")
+            page.snack_bar.open = True
+            page.update()
+    
+    # Function to handle comment deletion
+    def handle_delete_comment(comment_id: int):
+        if not comment_id:
+            return
+        try:
+            resp = IssueReportDetailController.remove_comment(comment_id)
+            if isinstance(resp, dict) and resp.get("ok"):
+                # Reload comments after successful deletion
+                if issue_id:
+                    comments_resp = IssueReportDetailController.get_comments(issue_id)
+                    if isinstance(comments_resp, dict) and comments_resp.get("ok"):
+                        new_comments = comments_resp.get("comments", [])
+                        update_detail_dialog_content(page, report_data, new_comments)
+            else:
+                # Show error message
+                error_msg = resp.get("message", "Gagal menghapus komentar")
+                page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
+                page.snack_bar.open = True
+                page.update()
+        except Exception as e:
+            page.snack_bar = ft.SnackBar(content=ft.Text(f"Error: {str(e)}"), bgcolor="red")
+            page.snack_bar.open = True
+            page.update()
+    
+    # Function to update dialog content with new comments
+    def update_detail_dialog_content(page, report_data, new_comments):
+        detail_dialog = get_detail_dialog(page)
+        if not detail_dialog or not detail_dialog.open:
+            return
+        
+        # Update report_data with new comments
+        updated_report_data = report_data.copy()
+        updated_report_data["comments"] = new_comments
+        updated_report_data["comment_count"] = len(new_comments)
+        
+        # Recreate detail content
+        detail_content = DetailLaporanView(
+            page=page,
+            reporter=updated_report_data.get("reporter", ""),
+            title=updated_report_data.get("title", ""),
+            category=updated_report_data.get("category", ""),
+            description=updated_report_data.get("description", ""),
+            location=updated_report_data.get("location", ""),
+            date=updated_report_data.get("date", ""),
+            status=updated_report_data.get("status", ""),
+            image_src=updated_report_data.get("image", ""),
+            support_count=updated_report_data.get("support_count", 0),
+            comment_count=updated_report_data.get("comment_count", 0),
+            solution_up_count=updated_report_data.get("solution_up_count", 0),
+            solution_down_count=updated_report_data.get("solution_down_count", 0),
+            is_logged_in_user=updated_report_data.get("is_logged_in_user", False),
+            is_owner=updated_report_data.get("is_owner", False),
+            comments=new_comments,
+            current_user_profile_picture=updated_report_data.get("current_user_profile_picture", ""),
+            current_user_id=updated_report_data.get("current_user_id", None),
+            on_support_click=None,
+            on_solution_up_click=None,
+            on_solution_down_click=None,
+            on_send_comment=handle_send_comment,
+            on_delete_comment=handle_delete_comment,
+        )
+        
+        # Update dialog content
+        dialog_width = min(1400, (page.width * 0.95) if page.width else 1400)
+        dialog_height = min(900, (page.height * 0.95) if page.height else 900)
+        
+        close_button = IconButton(
+            icon=ft.Icons.CLOSE_ROUNDED,
+            size=20,
+            on_click=lambda e: (setattr(detail_dialog, "open", False), page.update()),
+        )
+        
+        dialog_content_container = ft.Stack(
+            width=dialog_width,
+            height=dialog_height,
+            controls=[
+                ft.Container(
+                    width=dialog_width,
+                    height=dialog_height,
+                    border_radius=RADIUS["lg"],
+                    bgcolor="white",
+                    clip_behavior=ft.ClipBehavior.HARD_EDGE,
+                    content=detail_content,
+                ),
+                ft.Container(
+                    top=16,
+                    right=16,
+                    content=close_button,
+                ),
+            ]
+        )
+        
+        detail_dialog.content = dialog_content_container
+        page.update()
+    
     # Detail view content using DetailLaporanView (63/37 split)
     detail_content = DetailLaporanView(
         page=page,
@@ -156,8 +276,8 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         on_support_click=None,
         on_solution_up_click=None,
         on_solution_down_click=None,
-        on_send_comment=None,
-        on_delete_comment=None,
+        on_send_comment=handle_send_comment,
+        on_delete_comment=handle_delete_comment,
     )
     
     # Dialog content container

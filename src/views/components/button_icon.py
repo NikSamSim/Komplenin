@@ -104,4 +104,9 @@ class IconButton(ft.Container):
         self.update()
 
         if self.on_click_callback:
-            self.on_click_callback()
+            # Try calling with event first (for callbacks that need it), fallback to without event
+            try:
+                self.on_click_callback(e)
+            except TypeError:
+                # Callback doesn't accept event parameter, call without it
+                self.on_click_callback()
