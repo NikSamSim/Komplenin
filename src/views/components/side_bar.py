@@ -4,22 +4,20 @@ from theme import *
 from controllers.session_controller import SessionController
 
 def Sidebar(selected="beranda", page: object = None):
-    # --- ITEM MENU ---
+
+    # --- ITEM MENU FUNCTION ---
     def menu_item(icon, label, key):
         is_active = (selected == key)
 
         active_bg = ft.Colors.with_opacity(0.25, "white")
-        active_shadow = None
-
         hover_bg = ft.Colors.with_opacity(0.15, "white")
-        hover_shadow = SHADOWS["elevation_1"]
 
         item = ft.Container(
             expand=True,
             padding=ft.padding.symmetric(vertical=8, horizontal=16),
             border_radius=RADIUS["lg"],
             bgcolor=active_bg if is_active else None,
-            shadow=active_shadow if is_active else None,
+            shadow=SHADOWS["elevation_1"] if is_active else None,
             animate=300,
             animate_opacity=300,
             content=ft.Row(
@@ -32,47 +30,50 @@ def Sidebar(selected="beranda", page: object = None):
             ),
         )
 
+        # Hover effect
         def on_hover(e):
             if not is_active:
-                if e.data == "true":
-                    item.bgcolor = hover_bg
-                    item.shadow = hover_shadow
-                else:
-                    item.bgcolor = None
-                    item.shadow = None
+                item.bgcolor = hover_bg if e.data == "true" else None
+                item.shadow = SHADOWS["elevation_1"] if e.data == "true" else None
             item.update()
 
         item.on_hover = on_hover
-        # navigation when clicked (if page provided)
+
+        # Mapping rute navigasi
         route_map = {
             "beranda": "/beranda",
-            "riwayat": "/issue_report_list",
             "laporkan": "/laporkan",
-            "dasbor": "/beranda",
+            "riwayat": "/issue_report_list",
         }
 
-        if page is not None and key in route_map:
-            def _on_click(e):
-                try:
-                    page.go(route_map[key])
-                except Exception:
-                    pass
-            item.on_click = _on_click
+        if page and key in route_map:
+            item.on_click = lambda e: page.go(route_map[key])
 
         return item
 
-    if SessionController.get_user_role() == "government":
+    role = SessionController.get_user_role()
+
+    # Default menu (fallback)
+    sidebar_menu = []
+
+    if role == "government":
         sidebar_menu = [
             menu_item(Icons.DASHBOARD, "Beranda", "beranda"),
         ]
-    else:  # tamu atau warga
+
+    elif role in ["citizen", "user"]:
         sidebar_menu = [
             menu_item(Icons.HOME, "Beranda", "beranda"),
             menu_item(Icons.UPLOAD, "Laporkan", "laporkan"),
             menu_item(Icons.HISTORY, "Riwayat", "riwayat"),
         ]
 
-    # --- SIDEBAR UTAMA ---
+    else:  
+        # tamu
+        sidebar_menu = [
+            menu_item(Icons.HOME, "Beranda", "beranda"),
+        ]
+
     return ft.Container(
         width=240,
         padding=PADDING["xl"],

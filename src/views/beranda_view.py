@@ -1,13 +1,10 @@
 import flet as ft
-from views.components.side_bar import Sidebar
-from views.components.search_bar import SearchBar
-from views.components.button_profile import ProfileButton
-from theme import SPACING, TEXT_STYLE, NEUTRALS
+from views.components.header import HeaderWithSearch 
+from theme import SPACING, NEUTRALS, BASE, RADIUS, SHADOWS, PADDING
 from views.components.issue_report_list_view import IssueReportListView
 from views.components.filter_popup import FilterPopup
 from controllers.issue_report_list_controller import IssueReportListController
 from controllers.issue_report_controller import IssueReportController
-
 
 class BerandaView(ft.Container):
     def __init__(self, page: ft.Page):
@@ -21,25 +18,34 @@ class BerandaView(ft.Container):
         self.filter_params = {}
 
         # components
-        self.search_bar = SearchBar(on_search=self._on_search_change, on_sort=self._on_sort_change, on_filter=self._on_filter_click)
-        self.profile_btn = ProfileButton(image_src="")
         self.list_view = IssueReportListView(page, [])
 
-        # layout
-        self.content = ft.Column(
+        self.header = HeaderWithSearch(
+            page=page,
+            on_search=self._on_search_change,
+            on_sort=self._on_sort_change,
+            on_filter=self._on_filter_click
+        )
+
+        self.content = ft.Container(
             expand=True,
-            spacing=SPACING["lg"],
-            controls=[
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    controls=[
-                        self.search_bar,
-                        self.profile_btn,
-                    ],
-                ),
-                ft.Container(expand=True, content=self.list_view)
-            ]
+            bgcolor=NEUTRALS[50],
+            padding=ft.padding.all(SPACING['lg']),
+            content=ft.Column(
+                expand=True,
+                spacing=SPACING["lg"],
+                controls=[
+                    self.header,
+                    ft.Container(
+                        expand=True,
+                        bgcolor=BASE["white"],
+                        border_radius=RADIUS["lg"],
+                        padding=PADDING["lg"],
+                        shadow=SHADOWS["elevation_1"],
+                        content=self.list_view
+                    )
+                ]
+            )
         )
 
         # load initial data
@@ -56,9 +62,7 @@ class BerandaView(ft.Container):
     def _on_filter_click(self):
         # show filter popup
         def apply_handler(selection=None):
-            # selection is a dict: {"status": [...], "category": [...], "time": [...]}
             if isinstance(selection, dict):
-                # pick first selected category/status if present (DAO currently expects single value)
                 cat = selection.get("category") or []
                 stat = selection.get("status") or []
                 self.filter_params = {}
@@ -67,7 +71,6 @@ class BerandaView(ft.Container):
                 if len(stat) > 0:
                     self.filter_params["status"] = stat[0].lower()
 
-            # close dialog and reload
             try:
                 self.page.dialog.open = False
                 self.page.update()
@@ -90,32 +93,29 @@ class BerandaView(ft.Container):
 
     def load_reports(self):
         try:
-            res = IssueReportListController.get_all_issue_reports(search=self.search, sort=self.sort, category=self.filter_params.get("category"), status=self.filter_params.get("status"))
+            res = IssueReportListController.get_all_issue_reports(
+                search=self.search,
+                sort=self.sort,
+                category=self.filter_params.get("category"),
+                status=self.filter_params.get("status")
+            )
 
-            # normalize different possible controller responses
             reports = []
             if isinstance(res, dict):
                 if res.get("ok"):
                     reports = res.get("issue_reports", [])
                 else:
-                    # fallback: try raw controller that returns IssueReport objects
                     try:
                         raw = IssueReportController.get_all_issue_reports()
                         reports = [ir.to_api_dict() for ir in raw]
-                    except Exception:
+                    except:
                         reports = []
             elif isinstance(res, list):
-                # could be list of IssueReport objects or dicts
                 if len(res) > 0 and hasattr(res[0], 'to_api_dict'):
                     reports = [ir.to_api_dict() for ir in res]
                 else:
                     reports = res
-            else:
-                reports = []
 
-            # no logging output here by design
-
-            # transform to expected keys for IssueReportListView
             transformed = []
             for r in reports:
                 transformed.append({
@@ -137,13 +137,13 @@ class BerandaView(ft.Container):
                     "is_logged_in_user": r.get("current_user_support_voted") is not None,
                 })
 
-            # create callbacks using closures
+            # callbacks
             def make_support_cb(issue_id):
                 def cb():
                     try:
                         IssueReportListController.toggle_support_vote(issue_id)
                         self.load_reports()
-                    except Exception:
+                    except:
                         pass
                 return cb
 
@@ -152,7 +152,7 @@ class BerandaView(ft.Container):
                     try:
                         IssueReportListController.up_vote_solution_vote(issue_id)
                         self.load_reports()
-                    except Exception:
+                    except:
                         pass
                 return cb
 
@@ -161,45 +161,21 @@ class BerandaView(ft.Container):
                     try:
                         IssueReportListController.down_vote_solution_vote(issue_id)
                         self.load_reports()
-                    except Exception:
+                    except:
                         pass
                 return cb
 
-            # Because controllers expect issue_report_id, but IssueReportListView expects callbacks without args,
-            # we build per-item callbacks and assign when transforming list (attach id)
-            # Update transformed items to include callbacks
             for idx, r in enumerate(reports):
                 iid = r.get("id")
                 transformed[idx]["on_support"] = make_support_cb(iid)
                 transformed[idx]["on_solution_up"] = make_solution_up_cb(iid)
                 transformed[idx]["on_solution_down"] = make_solution_down_cb(iid)
 
-            # prepare callbacks mapping passed to set_reports (these callbacks will be reused but item-level closures are embedded in report dict)
-            callbacks = {
-                "on_support": None,
-                "on_comment": None,
-                "on_solution_up": None,
-                "on_solution_down": None,
-            }
-
-            # IssueReportListView.set_reports expects callbacks dict; we will instead inject callbacks directly via report dict
-            # to keep compatibility, wrap each report's callback into a no-arg lambda when passing to IssueReportCard via set_reports
-            wrapped = []
-            for tr in transformed:
-                wrapped.append({
-                    **tr,
-                    "on_support": tr.get("on_support"),
-                    "on_solution_up": tr.get("on_solution_up"),
-                    "on_solution_down": tr.get("on_solution_down"),
-                })
-
-            # Now set reports (IssueReportListView will pass callbacks if present)
-            self.list_view.set_reports(wrapped, callbacks={})
+            self.list_view.set_reports(transformed, callbacks={})
             try:
                 self.update()
-            except Exception:
+            except:
                 pass
 
         except Exception:
-              # fallback: empty list
-              self.list_view.set_reports([], callbacks={})
+            self.list_view.set_reports([], callbacks={})

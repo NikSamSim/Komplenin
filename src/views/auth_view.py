@@ -112,7 +112,6 @@ class AuthView(ft.Container):
                         ]
                     )
                 ),
-                # KANAN (Gambar Hero Full)
                 ft.Container(
                     expand=4,
                     padding=0,
@@ -204,7 +203,7 @@ class AuthView(ft.Container):
                     controls=[
                         ButtonBox(text="Warga", width=450, radius=RADIUS["md"], on_click=lambda: self.change_state("login_citizen")),
                         ButtonBox(text="Pemerintah", width=450, radius=RADIUS["md"], on_click=lambda: self.change_state("login_govt")),
-                        ButtonBox(text="Sebagai Tamu", width=450, radius=RADIUS["md"], on_click=lambda: self.page.go("/issue_report_list")),
+                        ButtonBox(text="Sebagai Tamu", width=450, radius=RADIUS["md"], on_click=lambda: self.page.go("/beranda")),
                     ]
                 )
             ]
@@ -385,7 +384,6 @@ class AuthView(ft.Container):
     def _handle_auth_response(self, res):
         if res["ok"]:
             self.show_snack(res["message"])
-            # Routing logic - bisa disesuaikan dengan session user role jika perlu
             self.page.go("/beranda")
         else:
             self.show_snack(res["message"], is_error=True)
