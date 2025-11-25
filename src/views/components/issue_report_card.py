@@ -51,9 +51,10 @@ class IssueReportCard(ft.Container):
         super().__init__()
 
         # LOGIC ENABLE/DISABLE
-        can_support = True if user_role=="warga" else False
-        can_comment = user_role=="warga"
-        can_solution_vote = user_role=="warga" and (status == "Solusi Telah Diimplementasikan")
+        is_citizen_role = user_role in ("warga", "citizen")
+        can_support = is_citizen_role
+        can_comment = is_citizen_role
+        can_solution_vote = is_citizen_role and (status and status.lower() == "solusi telah diimplementasikan")
         can_edit_delete = is_owner and (status == "Diterima")
         can_change_status = user_role=="pemerintah" and not(status=="Solusi Telah Diimplementasikan" or status == "Ditutup Otomatis" or status == "Solusi Memuaskan" or status == "Solusi Tidak Memuaskan")
 
@@ -94,14 +95,27 @@ class IssueReportCard(ft.Container):
             "is_owner": is_owner,
             "comments": comments or [],
             "current_user_profile_picture": current_user_profile_picture,
-            "current_user_id": current_user_id,
             "user_role": user_role,
+            "current_user_support_voted": 1 if is_support_active else 0,
+            "current_user_solution_vote_type": 1 if is_solution_up_active else (-1 if is_solution_down_active else 0),
+            "is_support_active": bool(is_support_active),
+            "is_solution_up_active": bool(is_solution_up_active),
+            "is_solution_down_active": bool(is_solution_down_active),
         }
         if detail_data:
             base_detail_payload.update(detail_data)
+        base_detail_payload["user_role"] = user_role
+        base_detail_payload["is_logged_in_user"] = is_logged_in_user
+        base_detail_payload["current_user_profile_picture"] = current_user_profile_picture
+        base_detail_payload["current_user_support_voted"] = 1 if is_support_active else 0
+        base_detail_payload["current_user_solution_vote_type"] = 1 if is_solution_up_active else (-1 if is_solution_down_active else 0)
+        base_detail_payload["is_support_active"] = bool(is_support_active)
+        base_detail_payload["is_solution_up_active"] = bool(is_solution_up_active)
+        base_detail_payload["is_solution_down_active"] = bool(is_solution_down_active)
 
         def handle_detail_click():
             if page:
+                # print(f"[IssueReportCard] Opening detail for issue {issue_id} as user_role={user_role}")
                 open_detail_dialog(page, base_detail_payload, on_detail_click)
             elif on_detail_click:
                 on_detail_click(base_detail_payload)

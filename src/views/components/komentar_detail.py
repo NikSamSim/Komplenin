@@ -1,7 +1,23 @@
 import flet as ft
+from datetime import datetime
 from theme import TEXT_STYLE, NEUTRALS, RADIUS
 from views.components.button_icon import IconButton
 from views.components.field_input import UniversalInputField
+
+
+def _format_upload_time(upload_time):
+    if not upload_time:
+        return ""
+    try:
+        if isinstance(upload_time, datetime):
+            dt = upload_time
+        else:
+            dt = datetime.fromisoformat(str(upload_time))
+        date_part = f"{dt.day} {dt.strftime('%b %Y')}"
+        time_part = dt.strftime("%I:%M %p")
+        return f"{date_part}, {time_part}"
+    except ValueError:
+        return str(upload_time)
 
 
 def komentar_card(
@@ -9,10 +25,8 @@ def komentar_card(
     sender_profile_picture="",
     comment_content="",
     comment_date="",
-    is_owner=False,
-    on_delete_click=None,
 ):
-    """Comment card component with profile pic, name, comment, date, and delete button"""
+    """Comment card component with profile pic, name, comment, date"""
     
     # PROFILE PICTURE
     profile_pic = ft.Container(
@@ -35,18 +49,6 @@ def komentar_card(
         height=40,
         border_radius=9999,
         clip_behavior=ft.ClipBehavior.HARD_EDGE,
-    )
-    
-    # DELETE BUTTON (only show if is_owner)
-    delete_button = (
-        IconButton(
-            icon=ft.Icons.DELETE_ROUNDED,
-            size=20,
-            disabled=not is_owner,
-            on_click=on_delete_click if is_owner and on_delete_click else None,
-        )
-        if is_owner
-        else ft.Container(width=0, height=0)
     )
     
     return ft.Container(
@@ -76,16 +78,14 @@ def komentar_card(
                     style=TEXT_STYLE["p2"],
                     color=NEUTRALS[900],
                 ),
-                # FOOTER: Date and delete button
+                # FOOTER: Date
                 ft.Row(
                     controls=[
                         ft.Text(
-                            comment_date,
+                            _format_upload_time(comment_date),
                             style=TEXT_STYLE["p3"],
                             color=NEUTRALS[500],
                         ),
-                        ft.Container(expand=True),
-                        delete_button,
                     ],
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
@@ -99,8 +99,6 @@ def komentar_detail(
     current_user_profile_picture="",
     can_comment=False,
     on_send_comment=None,
-    on_delete_comment=None,
-    current_user_id=None,
 ):
     """Right section - 37% width for comments"""
     
@@ -118,11 +116,20 @@ def komentar_detail(
         # Handler for send button
         def handle_send_click(e):
             comment_text = comment_text_field_ref.text_field.value
-            if comment_text and comment_text.strip() and on_send_comment:
-                on_send_comment(comment_text.strip())
-                # Clear the input field after sending
-                comment_text_field_ref.text_field.value = ""
-                comment_text_field_ref.text_field.update()
+            if comment_text and comment_text.strip():
+                if on_send_comment:
+                    on_send_comment(comment_text.strip())
+                    # Clear the input field after sending
+                    tf = comment_text_field_ref.text_field
+                    tf.value = ""
+                    if getattr(tf, "page", None):
+                        tf.update()
+                else:
+                    # Show error if callback not available (shouldn't happen if can_comment is correct)
+                    pass
+            elif not comment_text or not comment_text.strip():
+                # Empty comment - could show message but usually just ignore
+                pass
         
         send_button = IconButton(
             icon=ft.Icons.SEND_ROUNDED,
@@ -178,8 +185,6 @@ def komentar_detail(
                 sender_profile_picture=comment.get("sender_profile_picture", ""),
                 comment_content=comment.get("content", ""),
                 comment_date=comment.get("upload_time", ""),
-                is_owner=(comment.get("user_id") == current_user_id) if current_user_id else False,
-                on_delete_click=lambda cid=comment.get("id"): on_delete_comment(cid) if on_delete_comment else None,
             )
             for comment in comments
         ]
