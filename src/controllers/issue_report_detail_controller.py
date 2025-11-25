@@ -74,7 +74,7 @@ class IssueReportDetailController():
         try:
             comment = CommentController.get_comment_by_id(comment_id)
             current_issue_report = IssueReportController.get_issue_report_detail(comment.get_issue_report_id())
-            CommentController.delete_comment(current_issue_report)
+            CommentController.delete_comment(current_issue_report, comment)
             current_issue_report.set_comment_count(current_issue_report.get_comment_count() - 1)
             return {"ok" : True, "status" : 200, "issue_report" : current_issue_report.to_api_dict()}
         except ValueError as e:
