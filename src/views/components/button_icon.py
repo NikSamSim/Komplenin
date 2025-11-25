@@ -94,19 +94,29 @@ class IconButton(ft.Container):
 
     #CLICK
     def _click(self, e):
-        self.active = not self.active
+        if self.disabled:
+            return
 
-        # UPDATE STYLE
+        prev_active = self.active
+
+        # Optimistically toggle
+        self.active = not self.active
         self.icon.color = self._icon_color()
         self.bgcolor = self._bg_color()
         self.scale = 1.00
-
         self.update()
 
         if self.on_click_callback:
-            # Try calling with event first (for callbacks that need it), fallback to without event
             try:
-                self.on_click_callback(e)
-            except TypeError:
-                # Callback doesn't accept event parameter, call without it
-                self.on_click_callback()
+                # Try calling with event first (for callbacks that need it), fallback to without event
+                try:
+                    self.on_click_callback(e)
+                except TypeError:
+                    self.on_click_callback()
+            except Exception:
+                # Backend/frontend callback failed – revert visual state
+                self.active = prev_active
+                self.icon.color = self._icon_color()
+                self.bgcolor = self._bg_color()
+                self.scale = 1.00
+                self.update()

@@ -7,6 +7,7 @@ from views.components.issue_report_list_view import IssueReportListView
 from views.components.filter_popup import FilterPopup
 from controllers.issue_report_list_controller import IssueReportListController
 from controllers.issue_report_controller import IssueReportController
+from controllers.session_controller import SessionController
 
 
 class BerandaView(ft.Container):
@@ -115,6 +116,14 @@ class BerandaView(ft.Container):
 
             # no logging output here by design
 
+            current_user = SessionController.get_user()
+            current_user_role = current_user.get_role() if current_user else "guest"
+            current_user_id = current_user.get_id() if current_user else None
+            current_user_profile_picture = ""
+            if current_user and hasattr(current_user, "get_image_path"):
+                current_user_profile_picture = current_user.get_image_path() or ""
+            is_citizen = current_user_role in ("citizen", "warga")
+
             # transform to expected keys for IssueReportListView
             transformed = []
             for r in reports:
@@ -134,36 +143,37 @@ class BerandaView(ft.Container):
                     "current_user_support_voted": r.get("current_user_support_voted", 0),
                     "current_user_solution_vote_type": r.get("current_user_solution_vote_type", None),
                     "status": r.get("latest_status", ""),
-                    "is_logged_in_user": r.get("current_user_support_voted") is not None,
+                    "is_logged_in_user": is_citizen,
+                    "user_role": current_user_role,
+                    "current_user_profile_picture": current_user_profile_picture,
+                    "current_user_id": current_user_id,
                 })
 
             # create callbacks using closures
+            def _handle_list_action(action_callable, label):
+                print(f"[BerandaView] Executing {label}")
+                try:
+                    res = action_callable()
+                    if isinstance(res, dict) and not res.get("ok", True):
+                        raise Exception(res.get("message", "Aksi gagal diproses"))
+                    else:
+                        print(f"[BerandaView] {label} success")
+                    # on success, reload reports
+                    self.load_reports()
+                except Exception as e:
+                    # surface error to user and re-raise so button UI can revert
+                    print(f"[BerandaView] {label} failed: {e}")
+                    self._show_error(str(e))
+                    raise
+
             def make_support_cb(issue_id):
-                def cb():
-                    try:
-                        IssueReportListController.toggle_support_vote(issue_id)
-                        self.load_reports()
-                    except Exception:
-                        pass
-                return cb
+                return lambda: _handle_list_action(lambda: IssueReportListController.toggle_support_vote(issue_id), f"support issue {issue_id}")
 
             def make_solution_up_cb(issue_id):
-                def cb():
-                    try:
-                        IssueReportListController.up_vote_solution_vote(issue_id)
-                        self.load_reports()
-                    except Exception:
-                        pass
-                return cb
+                return lambda: _handle_list_action(lambda: IssueReportListController.up_vote_solution_vote(issue_id), f"solution up issue {issue_id}")
 
             def make_solution_down_cb(issue_id):
-                def cb():
-                    try:
-                        IssueReportListController.down_vote_solution_vote(issue_id)
-                        self.load_reports()
-                    except Exception:
-                        pass
-                return cb
+                return lambda: _handle_list_action(lambda: IssueReportListController.down_vote_solution_vote(issue_id), f"solution down issue {issue_id}")
 
             # Because controllers expect issue_report_id, but IssueReportListView expects callbacks without args,
             # we build per-item callbacks and assign when transforming list (attach id)
@@ -203,3 +213,11 @@ class BerandaView(ft.Container):
         except Exception:
               # fallback: empty list
               self.list_view.set_reports([], callbacks={})
+
+    def _show_error(self, message):
+        self.page.snack_bar = ft.SnackBar(
+            content=ft.Text(message or "Terjadi kesalahan"),
+            bgcolor="red"
+        )
+        self.page.snack_bar.open = True
+        self.page.update()

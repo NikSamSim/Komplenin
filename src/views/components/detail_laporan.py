@@ -19,6 +19,9 @@ def detail_laporan(
     comment_count=0,
     solution_up_count=0,
     solution_down_count=0,
+    is_support_active=False,
+    is_solution_up_active=False,
+    is_solution_down_active=False,
     
     # --- LOGIC LOGIN ---
     is_logged_in_user=False,   # true = warga log in
@@ -32,9 +35,10 @@ def detail_laporan(
     """Left section - 63% width with xpadding 60, ypadding 40, spacing 20"""
     
     # LOGIC ENABLE/DISABLE
-    can_support = is_logged_in_user
-    can_comment = is_logged_in_user
-    can_solution_vote = is_logged_in_user and (status == "Solusi Telah Diimplementasikan")
+    # Only citizens (warga) can support, comment, and vote on solutions
+    can_support = is_logged_in_user  # is_logged_in_user should be True only for citizens
+    can_comment = is_logged_in_user  # is_logged_in_user should be True only for citizens
+    can_solution_vote = is_logged_in_user and (status.lower() == "solusi telah diimplementasikan")
     
     # LOCATION COMPONENT
     lokasi = ft.Row(
@@ -54,7 +58,8 @@ def detail_laporan(
         icon=ft.Icons.ARROW_CIRCLE_UP_ROUNDED,
         count=support_count,
         enable=can_support,
-        active=False,
+        active=is_support_active,
+        on_click=on_support_click,
     )
     
     comment_button = ReactionItem(
@@ -68,7 +73,7 @@ def detail_laporan(
         icon=ft.Icons.THUMB_UP_ALT_ROUNDED,
         count=solution_up_count,
         enable=can_solution_vote,
-        active=False,
+        active=is_solution_up_active,
         on_click=on_solution_up_click,
     )
     
@@ -76,7 +81,7 @@ def detail_laporan(
         icon=ft.Icons.THUMB_DOWN_ALT_ROUNDED,
         count=solution_down_count,
         enable=can_solution_vote,
-        active=False,
+        active=is_solution_down_active,
         on_click=on_solution_down_click,
     )
     

@@ -17,8 +17,9 @@ class SupportVoteController:
         
         current_user = SessionController.get_user()
 
+        dao = SupportVoteDao()
         if issue_report.get_current_user_support_vote_type() == 1:
-            SupportVoteDao.delete(current_user.get_id(), issue_report.get_id())
+            dao.delete(current_user.get_id(), issue_report.get_id())
             issue_report.set_current_user_support_voted(0)
             issue_report.set_support_vote_count(issue_report.get_support_vote_count() - 1)
         else:
@@ -26,7 +27,7 @@ class SupportVoteController:
                 "user_id" : current_user.get_id(),
                 "issue_report_id" : issue_report.get_id()
             }
-            SupportVoteDao.create(SupportVote(support_vote_dictionary))
+            dao.create(SupportVote(support_vote_dictionary))
             issue_report.set_current_user_support_voted(1)
             issue_report.set_support_vote_count(issue_report.get_support_vote_count() + 1)
         return issue_report
