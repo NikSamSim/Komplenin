@@ -127,9 +127,9 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
     normalized_report_data = dict(report_data or {})
 
     def _sync_count_aliases(target):
-        target["support_count"] = target.get("support_count", target.get("support_vote_count", 0))
-        target["solution_up_count"] = target.get("solution_up_count", target.get("solution_up_vote_count", 0))
-        target["solution_down_count"] = target.get("solution_down_count", target.get("solution_down_vote_count", 0))
+        target["support_count"] = target.get("support_vote_count", target.get("support_count", 0))
+        target["solution_up_count"] = target.get("solution_up_vote_count", target.get("solution_up_count", 0))
+        target["solution_down_count"] = target.get("solution_down_vote_count", target.get("solution_down_count", 0))
         target["comment_count"] = target.get("comment_count", len(target.get("comments", []) or []))
 
     _sync_count_aliases(normalized_report_data)
@@ -142,6 +142,13 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             "is_solution_up_active": solution_vote_type == 1,
             "is_solution_down_active": solution_vote_type == -1,
         }
+    
+    def _notify_parent(payload):
+        if on_detail_click:
+            try:
+                on_detail_click(payload)
+            except TypeError:
+                on_detail_click()
 
     # attempt to load comments if not provided
     issue_id = normalized_report_data.get("id") or normalized_report_data.get("issue_report_id")
@@ -244,6 +251,7 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                         updated_report_data["comments"] = comments_resp.get("comments", [])
                     _sync_count_aliases(updated_report_data)
                     update_detail_dialog_content_full(page, updated_report_data)
+                    _notify_parent(updated_report_data)
             else:
                 # Show error message
                 error_msg = resp.get("message", "Gagal memberikan dukungan")
@@ -280,6 +288,7 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                         updated_report_data["comments"] = comments_resp.get("comments", [])
                     _sync_count_aliases(updated_report_data)
                     update_detail_dialog_content_full(page, updated_report_data)
+                    _notify_parent(updated_report_data)
             else:
                 # Show error message
                 error_msg = resp.get("message", "Gagal melakukan upvote")
@@ -316,6 +325,7 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                         updated_report_data["comments"] = comments_resp.get("comments", [])
                     _sync_count_aliases(updated_report_data)
                     update_detail_dialog_content_full(page, updated_report_data)
+                    _notify_parent(updated_report_data)
             else:
                 # Show error message
                 error_msg = resp.get("message", "Gagal melakukan downvote")
@@ -475,19 +485,8 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         ]
     )
     
-    # Ensure dialog is closed before setting new content
     detail_dialog.open = False
-    
-    # Set the content - this must be set before opening
     detail_dialog.content = dialog_content_container
-    
-    # Verify content is properly set
     assert detail_dialog.content is not None, "Dialog content must not be None"
-    
-    # Now open the dialog
     detail_dialog.open = True
     page.update()
-    
-    # Call the original callback if provided
-    if on_detail_click:
-        on_detail_click(report_data)

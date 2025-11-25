@@ -15,18 +15,12 @@ class BerandaView(ft.Container):
         super().__init__()
         self.page = page
         self.expand = True
-        
-        # state
         self.search = None
         self.sort = None
         self.filter_params = {}
-
-        # components
         self.search_bar = SearchBar(on_search=self._on_search_change, on_sort=self._on_sort_change, on_filter=self._on_filter_click)
         self.profile_btn = ProfileButton(image_src="", on_click=lambda: page.go("/profile"))
-        self.list_view = IssueReportListView(page, [])
-
-        # layout
+        self.list_view = IssueReportListView(page, [], on_detail_click=self._handle_detail_update)
         self.content = ft.Column(
             expand=True,
             spacing=SPACING["lg"],
@@ -43,7 +37,6 @@ class BerandaView(ft.Container):
             ]
         )
 
-        # load initial data
         self.load_reports()
 
     def _on_search_change(self, value: str):
@@ -55,11 +48,8 @@ class BerandaView(ft.Container):
         self.load_reports()
 
     def _on_filter_click(self):
-        # show filter popup
         def apply_handler(selection=None):
-            # selection is a dict: {"status": [...], "category": [...], "time": [...]}
             if isinstance(selection, dict):
-                # pick first selected category/status if present (DAO currently expects single value)
                 cat = selection.get("category") or []
                 stat = selection.get("status") or []
                 self.filter_params = {}
@@ -68,7 +58,6 @@ class BerandaView(ft.Container):
                 if len(stat) > 0:
                     self.filter_params["status"] = stat[0].lower()
 
-            # close dialog and reload
             try:
                 self.page.dialog.open = False
                 self.page.update()
@@ -93,7 +82,6 @@ class BerandaView(ft.Container):
         try:
             res = IssueReportListController.get_all_issue_reports(search=self.search, sort=self.sort, category=self.filter_params.get("category"), status=self.filter_params.get("status"))
 
-            # normalize different possible controller responses
             reports = []
             if isinstance(res, dict):
                 if res.get("ok"):
@@ -114,8 +102,6 @@ class BerandaView(ft.Container):
             else:
                 reports = []
 
-            # no logging output here by design
-
             current_user = SessionController.get_user()
             current_user_role = current_user.get_role() if current_user else "guest"
             current_user_id = current_user.get_id() if current_user else None
@@ -124,7 +110,6 @@ class BerandaView(ft.Container):
                 current_user_profile_picture = current_user.get_image_path() or ""
             is_citizen = current_user_role in ("citizen", "warga")
 
-            # transform to expected keys for IssueReportListView
             transformed = []
             for r in reports:
                 transformed.append({
@@ -149,20 +134,17 @@ class BerandaView(ft.Container):
                     "current_user_id": current_user_id,
                 })
 
-            # create callbacks using closures
             def _handle_list_action(action_callable, label):
-                print(f"[BerandaView] Executing {label}")
+                # print(f"[BerandaView] Executing {label}")
                 try:
                     res = action_callable()
                     if isinstance(res, dict) and not res.get("ok", True):
                         raise Exception(res.get("message", "Aksi gagal diproses"))
                     else:
-                        print(f"[BerandaView] {label} success")
-                    # on success, reload reports
+                        pass
                     self.load_reports()
                 except Exception as e:
-                    # surface error to user and re-raise so button UI can revert
-                    print(f"[BerandaView] {label} failed: {e}")
+                    # print(f"[BerandaView] {label} failed: {e}")
                     self._show_error(str(e))
                     raise
 
@@ -175,16 +157,12 @@ class BerandaView(ft.Container):
             def make_solution_down_cb(issue_id):
                 return lambda: _handle_list_action(lambda: IssueReportListController.down_vote_solution_vote(issue_id), f"solution down issue {issue_id}")
 
-            # Because controllers expect issue_report_id, but IssueReportListView expects callbacks without args,
-            # we build per-item callbacks and assign when transforming list (attach id)
-            # Update transformed items to include callbacks
             for idx, r in enumerate(reports):
                 iid = r.get("id")
                 transformed[idx]["on_support"] = make_support_cb(iid)
                 transformed[idx]["on_solution_up"] = make_solution_up_cb(iid)
                 transformed[idx]["on_solution_down"] = make_solution_down_cb(iid)
 
-            # prepare callbacks mapping passed to set_reports (these callbacks will be reused but item-level closures are embedded in report dict)
             callbacks = {
                 "on_support": None,
                 "on_comment": None,
@@ -192,8 +170,6 @@ class BerandaView(ft.Container):
                 "on_solution_down": None,
             }
 
-            # IssueReportListView.set_reports expects callbacks dict; we will instead inject callbacks directly via report dict
-            # to keep compatibility, wrap each report's callback into a no-arg lambda when passing to IssueReportCard via set_reports
             wrapped = []
             for tr in transformed:
                 wrapped.append({
@@ -203,8 +179,7 @@ class BerandaView(ft.Container):
                     "on_solution_down": tr.get("on_solution_down"),
                 })
 
-            # Now set reports (IssueReportListView will pass callbacks if present)
-            self.list_view.set_reports(wrapped, callbacks={})
+            self.list_view.set_reports(wrapped, callbacks={}, on_detail_click=self._handle_detail_update)
             try:
                 self.update()
             except Exception:
@@ -221,3 +196,6 @@ class BerandaView(ft.Container):
         )
         self.page.snack_bar.open = True
         self.page.update()
+
+    def _handle_detail_update(self, *_):
+        self.load_reports()
