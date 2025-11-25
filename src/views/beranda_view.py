@@ -22,7 +22,7 @@ class BerandaView(ft.Container):
 
         # components
         self.search_bar = SearchBar(on_search=self._on_search_change, on_sort=self._on_sort_change, on_filter=self._on_filter_click)
-        self.profile_btn = ProfileButton(image_src="")
+        self.profile_btn = ProfileButton(image_src="", on_click=lambda: page.go("/profile"))
         self.list_view = IssueReportListView(page, [])
 
         # layout

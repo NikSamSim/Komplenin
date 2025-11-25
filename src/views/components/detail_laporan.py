@@ -69,6 +69,7 @@ def detail_laporan(
         count=solution_up_count,
         enable=can_solution_vote,
         active=False,
+        on_click=on_solution_up_click,
     )
     
     solution_down = ReactionItem(
@@ -76,6 +77,7 @@ def detail_laporan(
         count=solution_down_count,
         enable=can_solution_vote,
         active=False,
+        on_click=on_solution_down_click,
     )
     
     status_badge = Badge(status)

@@ -43,6 +43,17 @@ class ReactionItem(ft.Row):
             return SECONDARY[900]
         return NEUTRALS[500]
 
+    def update_count(self, new_count: int):
+        """Update the count display without recreating the component"""
+        self.count_text.value = str(new_count)
+        self.count_text.update()
+    
+    def update_active(self, active: bool):
+        """Update the active state without recreating the component"""
+        self.button.active = active
+        self.button.update()
+        self.count_text.color = self._resolve_color(active)
+        self.count_text.update()
 
     def _handle_click(self, callback):
         def inner(e):

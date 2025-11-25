@@ -182,6 +182,76 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             page.snack_bar.open = True
             page.update()
     
+    # Function to handle solution upvote
+    def handle_solution_up_click(e=None):
+        if not issue_id:
+            return
+        try:
+            resp = IssueReportDetailController.up_vote_solution_vote(issue_id)
+            if isinstance(resp, dict) and resp.get("ok"):
+                # Reload issue report data after successful vote
+                updated_report = resp.get("issue_report", {})
+                updated_report_data = report_data.copy()
+                updated_report_data.update({
+                    "solution_up_count": updated_report.get("solution_up_vote_count", 0),
+                    "solution_down_count": updated_report.get("solution_down_vote_count", 0),
+                })
+                # Reload full issue report detail to get latest data
+                detail_resp = IssueReportDetailController.get_issue_report_detail(issue_id)
+                if isinstance(detail_resp, dict) and detail_resp.get("ok"):
+                    full_report = detail_resp.get("issue_report", {})
+                    updated_report_data.update(full_report)
+                    # Reload comments
+                    comments_resp = IssueReportDetailController.get_comments(issue_id)
+                    if isinstance(comments_resp, dict) and comments_resp.get("ok"):
+                        updated_report_data["comments"] = comments_resp.get("comments", [])
+                    update_detail_dialog_content_full(page, updated_report_data)
+            else:
+                # Show error message
+                error_msg = resp.get("message", "Gagal melakukan upvote")
+                page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
+                page.snack_bar.open = True
+                page.update()
+        except Exception as e:
+            page.snack_bar = ft.SnackBar(content=ft.Text(f"Error: {str(e)}"), bgcolor="red")
+            page.snack_bar.open = True
+            page.update()
+    
+    # Function to handle solution downvote
+    def handle_solution_down_click(e=None):
+        if not issue_id:
+            return
+        try:
+            resp = IssueReportDetailController.down_vote_solution_vote(issue_id)
+            if isinstance(resp, dict) and resp.get("ok"):
+                # Reload issue report data after successful vote
+                updated_report = resp.get("issue_report", {})
+                updated_report_data = report_data.copy()
+                updated_report_data.update({
+                    "solution_up_count": updated_report.get("solution_up_vote_count", 0),
+                    "solution_down_count": updated_report.get("solution_down_vote_count", 0),
+                })
+                # Reload full issue report detail to get latest data
+                detail_resp = IssueReportDetailController.get_issue_report_detail(issue_id)
+                if isinstance(detail_resp, dict) and detail_resp.get("ok"):
+                    full_report = detail_resp.get("issue_report", {})
+                    updated_report_data.update(full_report)
+                    # Reload comments
+                    comments_resp = IssueReportDetailController.get_comments(issue_id)
+                    if isinstance(comments_resp, dict) and comments_resp.get("ok"):
+                        updated_report_data["comments"] = comments_resp.get("comments", [])
+                    update_detail_dialog_content_full(page, updated_report_data)
+            else:
+                # Show error message
+                error_msg = resp.get("message", "Gagal melakukan downvote")
+                page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
+                page.snack_bar.open = True
+                page.update()
+        except Exception as e:
+            page.snack_bar = ft.SnackBar(content=ft.Text(f"Error: {str(e)}"), bgcolor="red")
+            page.snack_bar.open = True
+            page.update()
+    
     # Function to update dialog content with new comments
     def update_detail_dialog_content(page, report_data, new_comments):
         detail_dialog = get_detail_dialog(page)
@@ -192,6 +262,27 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         updated_report_data = report_data.copy()
         updated_report_data["comments"] = new_comments
         updated_report_data["comment_count"] = len(new_comments)
+        
+        update_detail_dialog_content_full(page, updated_report_data)
+    
+    # Function to update dialog content with full report data
+    def update_detail_dialog_content_full(page, updated_report_data):
+        detail_dialog = get_detail_dialog(page)
+        if not detail_dialog or not detail_dialog.open:
+            return
+        
+        # Get comments if not already in data
+        issue_id = updated_report_data.get("id") or updated_report_data.get("issue_report_id")
+        comments_data = updated_report_data.get("comments")
+        if (not comments_data) and issue_id:
+            try:
+                comments_resp = IssueReportDetailController.get_comments(issue_id)
+                if isinstance(comments_resp, dict) and comments_resp.get("ok"):
+                    comments_data = comments_resp.get("comments", [])
+            except Exception:
+                comments_data = comments_data or []
+        if comments_data is None:
+            comments_data = []
         
         # Recreate detail content
         detail_content = DetailLaporanView(
@@ -205,17 +296,17 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             status=updated_report_data.get("status", ""),
             image_src=updated_report_data.get("image", ""),
             support_count=updated_report_data.get("support_count", 0),
-            comment_count=updated_report_data.get("comment_count", 0),
-            solution_up_count=updated_report_data.get("solution_up_count", 0),
-            solution_down_count=updated_report_data.get("solution_down_count", 0),
+            comment_count=updated_report_data.get("comment_count", len(comments_data)),
+            solution_up_count=updated_report_data.get("solution_up_count", updated_report_data.get("solution_up_vote_count", 0)),
+            solution_down_count=updated_report_data.get("solution_down_count", updated_report_data.get("solution_down_vote_count", 0)),
             is_logged_in_user=updated_report_data.get("is_logged_in_user", False),
             is_owner=updated_report_data.get("is_owner", False),
-            comments=new_comments,
+            comments=comments_data,
             current_user_profile_picture=updated_report_data.get("current_user_profile_picture", ""),
             current_user_id=updated_report_data.get("current_user_id", None),
             on_support_click=None,
-            on_solution_up_click=None,
-            on_solution_down_click=None,
+            on_solution_up_click=handle_solution_up_click,
+            on_solution_down_click=handle_solution_down_click,
             on_send_comment=handle_send_comment,
             on_delete_comment=handle_delete_comment,
         )
@@ -274,8 +365,8 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         current_user_profile_picture=report_data.get("current_user_profile_picture", ""),
         current_user_id=report_data.get("current_user_id", None),
         on_support_click=None,
-        on_solution_up_click=None,
-        on_solution_down_click=None,
+        on_solution_up_click=handle_solution_up_click,
+        on_solution_down_click=handle_solution_down_click,
         on_send_comment=handle_send_comment,
         on_delete_comment=handle_delete_comment,
     )
