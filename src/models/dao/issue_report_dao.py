@@ -4,7 +4,7 @@ from ..entities.issue_report import IssueReport
 class IssueReportDao(BaseDao):
 
     # create an issue_report
-    def create(self, issue_report : IssueReport):
+    def create(self, issue_report : IssueReport) -> IssueReport:
         issue_report.validate_create()
         record = issue_report.to_record()
         query = """
@@ -16,7 +16,15 @@ class IssueReportDao(BaseDao):
         try:
             self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
                         record["location"], record["upload_time"], record["image_path"],))
+            
+            new_id = self.cursor.lastrowid
+            
+            issue_report.set_id(new_id)
+            return issue_report
+
         except Exception as e:
+            # Print error agar terlihat di terminal jika ada masalah lain
+            print(f"[DAO ERROR] Failed to create issue report: {e}") 
             raise RuntimeError("Failed to create issue report")
         
     

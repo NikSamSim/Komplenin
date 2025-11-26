@@ -304,6 +304,7 @@ class SubmitIssueReportView(ft.Container):
 
     # --- SUBMIT FORM ---
     def _on_submit(self, e):
+        print("Submitting issue report...")
         if self.is_submitting:
             return
         ok, msg = self._validate_form()
@@ -323,6 +324,7 @@ class SubmitIssueReportView(ft.Container):
                 self.selected_file_path
             )
             if isinstance(res, dict) and res.get("ok"):
+                print("Issue report submitted successfully")
                 self._show_snack("Laporan berhasil dikirim")
                 self.title_input.value = ""
                 self.category_input.value = None
@@ -330,8 +332,10 @@ class SubmitIssueReportView(ft.Container):
                 self.location_input.value = ""
                 self._on_remove_file()
             else:
+                print("Failed to submit issue report:", res)
                 self._show_snack(res.get("message", "Gagal mengirim laporan"), negative=True)
         except Exception as ex:
+            print("Error submitting issue report:", ex)
             self._show_snack(f"Gagal mengirim laporan: {ex}", negative=True)
         self.is_submitting = False
         self.submit_btn.disabled = False

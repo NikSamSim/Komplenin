@@ -5,7 +5,13 @@ class IssueReportStatus(BaseEntity):
         record = dict(record)
         self.__id = record.get("id")
         self.__issue_report_id = record.get("issue_report_id")
-        self.__update_time = datetime.fromisoformat(record.get("update_time"))
+        update_time_value = record.get("update_time")
+        if isinstance(update_time_value, datetime):
+            self.__update_time = update_time_value
+        elif update_time_value:
+            self.__update_time = datetime.fromisoformat(update_time_value)
+        else:
+            self.__update_time = datetime.now()
         self.__status = record.get("status")
 
     def validate(self):
@@ -20,9 +26,6 @@ class IssueReportStatus(BaseEntity):
                                 'dalam pengerjaan', 'solusi telah diimplementasikan', 'laporan berakhir tidak memuaskan',
                                 'laporan berakhir memuaskan', 'laporan ditutup otomatis']:
             raise ValueError("Status is not valid")
-        
-        if isinstance(self.__update_time, datetime):
-            self.__update_time = self.__update_time.isoformat()
     
     def to_record(self):
         return {

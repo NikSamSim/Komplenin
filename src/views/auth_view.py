@@ -228,7 +228,6 @@ class AuthView(ft.Container):
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        ft.Row(spacing=8, controls=[ft.Checkbox(fill_color=PRIMARY[500]), ft.Text("Ingat saya", style=TEXT_STYLE["p3"], color=NEUTRALS[600])]),
                         ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=ERROR[600], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
                     ]
                 ),
@@ -372,11 +371,57 @@ class AuthView(ft.Container):
         self.page.update()
 
     def handle_login_citizen(self, e):
+        self.nik_field.error_text = ""
+        self.pass_field.error_text = ""
+
+        has_error = False
+        if not self.nik_field.value:
+            self.nik_field.error_text = "NIK wajib diisi"
+            has_error = True
+        
+        if not self.pass_field.value:
+            self.pass_field.error_text = "Kata sandi wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         AuthenticationController.logout()
         res = AuthenticationController.login_as_citizen(self.nik_field.value, self.pass_field.value)
-        self._handle_auth_response(res)
+        
+        if res["ok"]:
+            # Jika Login Sukses
+            self._handle_auth_response(res)
+        else:
+            # Jika Login Gagal
+            msg = res["message"]            
+            if "belum diaktivasi" in msg:
+                self.nik_field.error_text = "Akun Belum Aktif. Silahkan Registrasi"
+                self.show_snack(msg, is_error=True)
+            elif "NIK atau Kata Sandi Salah" in msg:
+                 self.show_snack(msg, is_error=True)
+            else:
+                self.show_snack(msg, is_error=True)
+            
+            self.update()
 
     def handle_login_govt(self, e):
+        self.govt_id_field.error_text = ""
+        self.pass_field.error_text = ""
+        
+        has_error = False
+        
+        if not self.govt_id_field.value:
+            self.govt_id_field.error_text = "ID Pemerintah wajib diisi"
+            has_error = True
+            
+        if not self.pass_field.value:
+            self.pass_field.error_text = "Kata sandi wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         AuthenticationController.logout()
         res = AuthenticationController.login_as_government(self.govt_id_field.value, self.pass_field.value)
         self._handle_auth_response(res)
@@ -389,16 +434,58 @@ class AuthView(ft.Container):
             self.show_snack(res["message"], is_error=True)
 
     def handle_register_step_1(self):
+        self.reg_name.error_text = ""
+        self.reg_nik.error_text = ""
         self.form_data["name"] = self.reg_name.value
         self.form_data["nik"] = self.reg_nik.value
-        if not self.form_data["name"] or not self.form_data["nik"]:
-            self.show_snack("Semua field wajib diisi", True)
+        has_error = False
+
+        if not self.form_data["name"]:
+            self.reg_name.error_text = "Nama Lengkap wajib diisi"
+            has_error = True
+            
+        if not self.form_data["nik"]:
+            self.reg_nik.error_text = "NIK wajib diisi"
+            has_error = True
+        elif self.form_data["nik"].isdigit():
+            self.reg_nik.error_text = "NIK harus 16 digit angka"
+            has_error = True
+            
+        if has_error:
+            self.update()
             return
-        self.change_state("register_2")
+        res = AuthenticationController.check_registration_eligibility(
+            name=self.form_data["name"],
+            national_id=self.form_data["nik"]
+        )
+        if res["ok"]:
+            self.change_state("register_2")
+        else:
+            if "sudah terdaftar" in res["message"]:
+                 self.reg_nik.error_text = "NIK sudah terdaftar"
+                 self.show_snack(res["message"], is_error=True)
+            else:
+                 self.show_snack(res["message"], is_error=True)
+            
+            self.update()
 
     def handle_register_step_2_and_validate(self):
+        self.reg_kk.error_text = ""
+        self.reg_mother.error_text = ""
         self.form_data["kk"] = self.reg_kk.value
         self.form_data["mother_name"] = self.reg_mother.value
+        has_error = False
+        if not self.form_data["kk"]:
+            self.reg_kk.error_text = "Nomor KK wajib diisi"
+            has_error = True
+            
+        if not self.form_data["mother_name"]:
+            self.reg_mother.error_text = "Nama Ibu Kandung wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.validate_registration(
             name=self.form_data["name"],
             national_id=self.form_data["nik"],
@@ -412,6 +499,31 @@ class AuthView(ft.Container):
             self.show_snack(res["message"], True)
 
     def handle_register_final(self):
+        self.reg_pass.error_text = ""
+        self.reg_confirm.error_text = ""
+        
+        pass_val = self.reg_pass.value
+        confirm_val = self.reg_confirm.value
+        
+        has_error = False
+        
+        if not pass_val:
+            self.reg_pass.error_text = "Kata sandi wajib diisi"
+            has_error = True
+        elif len(pass_val) < 8:
+            self.reg_pass.error_text = "Minimal 8 karakter"
+            has_error = True
+            
+        if not confirm_val:
+            self.reg_confirm.error_text = "Konfirmasi wajib diisi"
+            has_error = True
+        elif pass_val != confirm_val:
+            self.reg_confirm.error_text = "Kata sandi tidak cocok"
+            has_error = True
+        
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.update_password_after_registration_validation(
             self.reg_pass.value, 
             self.reg_confirm.value
@@ -423,6 +535,22 @@ class AuthView(ft.Container):
             self.show_snack(res["message"], True)
 
     def handle_forgot_validate(self, e):
+        self.forgot_nik.error_text = ""
+        self.forgot_mother.error_text = ""
+        
+        has_error = False
+        
+        if not self.forgot_nik.value:
+            self.forgot_nik.error_text = "NIK wajib diisi"
+            has_error = True
+            
+        if not self.forgot_mother.value:
+            self.forgot_mother.error_text = "Nama Ibu Kandung wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.validate_forget_password(
             self.forgot_nik.value,
             self.forgot_mother.value
@@ -433,6 +561,31 @@ class AuthView(ft.Container):
             self.show_snack(res["message"], True)
 
     def handle_forgot_final(self, e):
+        self.forgot_pass.error_text = ""
+        self.forgot_confirm.error_text = ""
+        
+        pass_val = self.forgot_pass.value
+        confirm_val = self.forgot_confirm.value
+        
+        has_error = False
+        
+        if not pass_val:
+            self.forgot_pass.error_text = "Kata sandi baru wajib diisi"
+            has_error = True
+        elif len(pass_val) < 8:
+            self.forgot_pass.error_text = "Minimal 8 karakter"
+            has_error = True
+            
+        if not confirm_val:
+            self.forgot_confirm.error_text = "Konfirmasi wajib diisi"
+            has_error = True
+        elif pass_val != confirm_val:
+            self.forgot_confirm.error_text = "Kata sandi tidak cocok"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.update_password_from_forget_password(
             self.forgot_pass.value,
             self.forgot_confirm.value
