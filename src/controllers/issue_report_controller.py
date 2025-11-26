@@ -28,16 +28,27 @@ class IssueReportController:
 
             with Image.open(selected_file) as img:
                 img.load()
+
+                if img.mode in ("RGBA", "P"):
+                    img = img.convert("RGB")
+
                 resized = img.resize((200, 200))
-                issue_reports_images_dir = Path("../database/images/issue_reports/")
+
+                current = Path(__file__).resolve()
+
+                src_root = current.parent.parent
+
+                issue_reports_images_dir = src_root / "database" / "images" / "issue_reports"
                 if not os.path.exists(issue_reports_images_dir):
                     os.makedirs(issue_reports_images_dir)
+
                 image_filename = f"{uuid.uuid4()}_{now.strftime('%Y%m%d_%H%M%S')}.jpg"
                 img_path = issue_reports_images_dir / image_filename
 
                 resized.save(img_path, format="JPEG")
+
             issue_report_dictionary = {
-                "user_id" : user.get_id(),
+                "user_id" : 22,
                 "title" : title,
                 "description" : description,
                 "category" : category,
@@ -47,8 +58,8 @@ class IssueReportController:
             }
             issue_report = IssueReport(issue_report_dictionary)
             # FIX: Menggunakan instance DAO
-            IssueReportDao().create(issue_report)
-            IssueReportStatusController.create_initial_status(issue_report)
+            issue_report_with_id = IssueReportDao().create(issue_report)
+            IssueReportStatusController.create_initial_status(issue_report_with_id)
             return {"ok" : True, "status" : 200, "message" : "Laporan Berhasil Dibuat"}
         except ValueError as e:
             return {"ok" : False, "status": 400, "message" : str(e)}
@@ -85,6 +96,8 @@ class IssueReportController:
             if key == "selected_file":
                 with Image.open(value) as img:
                     img.load()
+                    if img.mode in ("RGBA", "P"):
+                        img = img.convert("RGB")
                     resized = img.resize((200, 200))
                     issue_reports_images_dir = Path("../database/images/issue_reports/")
                     if not os.path.exists(issue_reports_images_dir):

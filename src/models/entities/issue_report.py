@@ -1,5 +1,6 @@
 from datetime import datetime
 from .base_entity import BaseEntity
+
 class IssueReport(BaseEntity):
     def __init__(self, record : dict):
         record = dict(record) # Prevent possible empty value
@@ -9,7 +10,17 @@ class IssueReport(BaseEntity):
         self.__description = record.get("description")
         self.__category = record.get("category")
         self.__location = record.get("location")
-        self.__upload_time = datetime.fromisoformat(record.get("upload_time"))
+        
+        # --- PERBAIKAN 1: Logika upload_time ---
+        upload_time_value = record.get("upload_time")
+        if isinstance(upload_time_value, datetime):
+            self.__upload_time = upload_time_value
+        elif upload_time_value:
+            self.__upload_time = datetime.fromisoformat(upload_time_value)
+        else:
+            self.__upload_time = datetime.now()
+        # ----------------------------------------
+
         self.__image_path = record.get("image_path")
 
         # Extra -- detail
@@ -19,7 +30,16 @@ class IssueReport(BaseEntity):
         self.__solution_up_vote_count = record.get("solution_up_vote_count")
         self.__solution_down_vote_count = record.get("solution_down_vote_count")
         self.__latest_status = record.get("latest_status")
-        self.__latest_status_update_time = datetime.fromisoformat(record.get("latest_status_update_time"))
+        
+        # --- PERBAIKAN 2: Logika latest_status_update_time ---
+        status_time_value = record.get("latest_status_update_time")
+        if isinstance(status_time_value, datetime):
+            self.__latest_status_update_time = status_time_value
+        elif status_time_value:
+            self.__latest_status_update_time = datetime.fromisoformat(status_time_value)
+        else:
+            self.__latest_status_update_time = None
+        # -----------------------------------------------------
 
         # Extra -- based on current user
         self.__current_user_solution_vote_type = record.get("current_user_solution_vote_type")
@@ -38,14 +58,11 @@ class IssueReport(BaseEntity):
         if not self.__category or self.__category not in ['fasilitas umum', 'lingkungan', 'lalu lintas',
                                     'transportasi', 'administrasi', 'lainnya']:
             raise ValueError("Category is not valid")
-
-        if self.__upload_time is None:
-            raise ValueError("upload_time cannot be None")
         
         if self.__image_path is None:
             raise ValueError("image cannot be empty")
 
-        # make sure in string format 
+        # Pastikan format string untuk penyimpanan DB (jika diperlukan validasi manual sebelum DAO)
         if isinstance(self.__upload_time, datetime):
             self.__upload_time = self.__upload_time.isoformat()
 
@@ -72,13 +89,13 @@ class IssueReport(BaseEntity):
         if self.__image_path is None:
             raise ValueError("image cannot be empty")
 
-        # make sure in string format
         if isinstance(self.__upload_time, datetime):
             self.__upload_time = self.__upload_time.isoformat()
 
     # converting into dictionary
     def to_record(self) -> dict:
         return {
+            "id": self.__id, # Sertakan ID untuk update query
             "user_id" : self.__user_id,
             "title" : self.__title,
             "description" : self.__description,
@@ -89,6 +106,14 @@ class IssueReport(BaseEntity):
         }
     
     def to_api_dict(self):
+        # --- PERBAIKAN 3: Handle None pada latest_status_update_time ---
+        latest_status_time_str = None
+        if self.__latest_status_update_time:
+            latest_status_time_str = self.__latest_status_update_time.isoformat()
+            
+        # upload_time dijamin ada (karena default datetime.now di init) tapi check untuk aman
+        upload_time_str = self.__upload_time.isoformat() if isinstance(self.__upload_time, datetime) else self.__upload_time
+
         return {
             "id": self.__id,
             "user_id": self.__user_id,
@@ -96,7 +121,7 @@ class IssueReport(BaseEntity):
             "description": self.__description,
             "category": self.__category,
             "location": self.__location,
-            "upload_time": self.__upload_time.isoformat(),
+            "upload_time": upload_time_str,
             "image_path": self.__image_path,
 
             "issue_reporter_name": self.__issue_reporter_name,
@@ -105,25 +130,34 @@ class IssueReport(BaseEntity):
             "solution_up_vote_count": self.__solution_up_vote_count,
             "solution_down_vote_count": self.__solution_down_vote_count,
             "latest_status": self.__latest_status,
-            "latest_status_update_time": self.__latest_status_update_time.isoformat(),
+            "latest_status_update_time": latest_status_time_str, # Sudah aman dari error None
             "current_user_solution_vote_type": self.__current_user_solution_vote_type,
             "current_user_support_voted": self.__current_user_support_voted,
         }
     
     # check if is it still allowed to edit or delete by citizen
     def is_updateable_or_deletable_by_citizen(self):
+        # Handle jika status belum ada
+        if not self.__latest_status:
+            return True 
         return self.__latest_status.lower() == "diterima"
     
     def is_solution_vote_open(self):
+        if not self.__latest_status:
+            return False
         return self.__latest_status.lower() == "solusi telah diimplementasikan"
 
     # end of issue report cycle (end if it has particular status)
     def is_closed(self):
-        return self.__latest_status.lower() in ['terverifikasi tidak Valid', 'laporan berakhir tidak memuaskan',
+        if not self.__latest_status:
+            return False
+        return self.__latest_status.lower() in ['terverifikasi tidak valid', 'laporan berakhir tidak memuaskan',
                 'laporan berakhir memuaskan', 'laporan ditutup otomatis']
     
     # check if status is updateable by government
     def is_updateable_by_government(self):
+        if not self.__latest_status:
+            return True
         return self.__latest_status.lower() in ['diterima', 'sedang diverifikasi',
         'diteruskan ke dinas terkait', 'dalam pengerjaan', ]
     
