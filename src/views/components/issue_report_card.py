@@ -6,7 +6,7 @@ from views.components.button_icon import IconButton
 from views.components.badge import Badge
 from views.components.reaction_items import ReactionItem
 from views.components.dropdown import StyledDropdown
-from views.components.issue_report_detail_view import open_detail_dialog
+from views.components.issue_report_detail_view import open_detail_dialog, open_edit_issue_dialog
 
 class IssueReportCard(ft.Container):
     def __init__(
@@ -20,6 +20,7 @@ class IssueReportCard(ft.Container):
         status="",
         image_src="",
         issue_id=None,
+        reporter_id="",
 
         # STATE REACTION
         support_count=0,
@@ -50,13 +51,15 @@ class IssueReportCard(ft.Container):
     ):
         super().__init__()
 
+        status_normalized = (status or "").strip().lower()
         is_citizen_role = user_role in ("warga", "citizen")
-        is_closed = status and status.lower() in ('terverifikasi tidak valid', 'laporan berakhir tidak memuaskan', 'laporan berakhir memuaskan', 'laporan ditutup otomatis')
+        is_closed = status_normalized in ('terverifikasi tidak valid', 'laporan berakhir tidak memuaskan', 'laporan berakhir memuaskan', 'laporan ditutup otomatis')
         can_support = is_citizen_role and not is_closed
         can_comment = is_citizen_role
-        can_solution_vote = is_citizen_role and (status and status.lower() == "solusi telah diimplementasikan")
-        can_edit_delete = is_owner and (status == "Diterima")
-        can_change_status = user_role=="pemerintah" and not(status=="Solusi Telah Diimplementasikan" or status == "Ditutup Otomatis" or status == "Solusi Memuaskan" or status == "Solusi Tidak Memuaskan")
+        can_solution_vote = is_citizen_role and status_normalized == "solusi telah diimplementasikan"
+        can_edit_delete = bool(reporter_id and current_user_id and str(reporter_id) == str(current_user_id) and status_normalized == "diterima")
+        print(f"[IssueReportCard] issue_id={issue_id} reporter_id={reporter_id} current_user_id={current_user_id} status={status} normalized={status_normalized} -> can_edit_delete={can_edit_delete}")
+        can_change_status = user_role == "pemerintah" and status_normalized not in ("solusi telah diimplementasikan", "ditutup otomatis", "solusi memuaskan", "solusi tidak memuaskan")
 
 
         # IMAGE
@@ -80,6 +83,7 @@ class IssueReportCard(ft.Container):
         base_detail_payload = {
             "id": issue_id,
             "reporter": reporter,
+            "reporter_id": reporter_id,
             "title": title,
             "category": category,
             "description": description,
@@ -92,10 +96,11 @@ class IssueReportCard(ft.Container):
             "solution_up_count": solution_up_count,
             "solution_down_count": solution_down_count,
             "is_logged_in_user": is_logged_in_user,
-            "is_owner": is_owner,
+            "is_owner": can_edit_delete,
             "comments": comments or [],
             "current_user_profile_picture": current_user_profile_picture,
             "user_role": user_role,
+            "current_user_id": current_user_id,
             "current_user_support_voted": 1 if is_support_active else 0,
             "current_user_solution_vote_type": 1 if is_solution_up_active else (-1 if is_solution_down_active else 0),
             "is_support_active": bool(is_support_active),
@@ -126,6 +131,42 @@ class IssueReportCard(ft.Container):
             radius=RADIUS["md"],
             on_click=handle_detail_click if (page or on_detail_click) else None,
         )
+
+        def _notify_parent():
+            if on_detail_click:
+                try:
+                    on_detail_click(base_detail_payload)
+                except TypeError:
+                    on_detail_click()
+
+        def _handle_edit_click(e=None):
+            """Open edit popup directly from card (same as in detail dialog)."""
+            if not page or not can_edit_delete:
+                return
+
+            def _after_edit(updated_issue):
+                if isinstance(updated_issue, dict):
+                    base_detail_payload.update(updated_issue)
+                _notify_parent()
+
+            try:
+                open_edit_issue_dialog(page, base_detail_payload, on_success=_after_edit)
+            except Exception as exc:
+                if page:
+                    page.snack_bar = ft.SnackBar(content=ft.Text(f"Error membuka form edit: {exc}"), bgcolor="red")
+                    page.snack_bar.open = True
+                    page.update()
+
+        def _handle_delete_click(e=None):
+            """For now, open detail dialog so user can delete from there (stable path)."""
+            if not page:
+                return
+            try:
+                open_detail_dialog(page, base_detail_payload, on_detail_click)
+            except Exception as exc:
+                page.snack_bar = ft.SnackBar(content=ft.Text(f"Error membuka detail: {exc}"), bgcolor="red")
+                page.snack_bar.open = True
+                page.update()
 
         # REACTIONS WITH ENABLE/DISABLE LOGIC
         support_button = ReactionItem(
@@ -163,8 +204,8 @@ class IssueReportCard(ft.Container):
         edit_delete_button = (
             ft.Row(
                 controls=[
-                    IconButton(icon=ft.Icons.EDIT_ROUNDED, disabled= not can_edit_delete),
-                    IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, disabled= not can_edit_delete),
+                    IconButton(icon=ft.Icons.EDIT_ROUNDED, disabled= not can_edit_delete, on_click=_handle_edit_click),
+                    IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, disabled= not can_edit_delete, on_click=_handle_delete_click),
                 ]
             )
             if can_edit_delete else ft.Container()

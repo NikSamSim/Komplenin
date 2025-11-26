@@ -35,6 +35,7 @@ class IssueReportListView(ft.Container):
                     issue_id=item.get("id"),
                     reporter=item.get("reporter", ""),
                     title=item.get("title", ""),
+                    reporter_id = item.get("reporter_id", ""),
                     category=item.get("category", ""),
                     description=item.get("description", ""),
                     location=item.get("location", ""),

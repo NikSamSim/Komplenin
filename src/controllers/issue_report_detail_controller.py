@@ -154,7 +154,9 @@ class IssueReportDetailController():
         
     def edit_issue_report(issue_report_id : int, **new_value):
         try:
-            issue_report = IssueReportController.update_issue_report(issue_report, new_value)
+            issue_report = IssueReportController.update_issue_report(issue_report_id, **new_value)
+            if isinstance(issue_report, dict):
+                return {"ok": True, "status": 200, "issue_report": issue_report, "message": "Laporan berhasil diperbarui"}
             return {"ok": True, "status": 200, "issue_report" : issue_report.to_api_dict(),"message": "Laporan berhasil diperbarui"}
         except ValueError as e:
             return {"ok": False, "status": 400, "message": str(e)}

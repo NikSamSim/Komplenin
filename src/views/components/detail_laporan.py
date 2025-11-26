@@ -26,11 +26,15 @@ def detail_laporan(
     # --- LOGIC LOGIN ---
     is_logged_in_user=False,   # true = warga log in
     is_owner=False,            # true = user pemilik laporan
+    user_role="guest",
     
     # CALLBACKS
     on_support_click=None,
     on_solution_up_click=None,
     on_solution_down_click=None,
+    on_edit_click=None,
+    on_status_change=None,
+    on_delete_click=None,
 ):
     """Left section - 63% width with xpadding 60, ypadding 40, spacing 20"""
     
@@ -96,6 +100,33 @@ def detail_laporan(
             status_badge
         ]
     )
+
+    owner_actions = (
+        ft.Row(
+            spacing=12,
+            controls=[
+                ft.FilledButton(
+                    "Ubah Laporan",
+                    icon=ft.Icons.EDIT_ROUNDED,
+                    disabled=on_edit_click is None,
+                    on_click=on_edit_click,
+                ),
+                ft.OutlinedButton(
+                    "Hapus",
+                    icon=ft.Icons.DELETE_OUTLINE,
+                    disabled=on_delete_click is None,
+                    on_click=on_delete_click,
+                    style=ft.ButtonStyle(
+                        color="#D92D20",
+                        overlay_color="#FEE2E2",
+                        side=ft.BorderSide(1, "#FCA5A5"),
+                    ),
+                ),
+            ],
+        )
+        if is_owner
+        else ft.Container()
+    )
     
     # IMAGE COMPONENT
     image_content = None
@@ -149,6 +180,7 @@ def detail_laporan(
                                         ),
                                     ]
                                 ),
+                                owner_actions,
                                 # MAIN CONTENT
                                 ft.Column(
                                     spacing=20,
