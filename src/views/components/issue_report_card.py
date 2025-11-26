@@ -7,6 +7,7 @@ from views.components.badge import Badge
 from views.components.reaction_items import ReactionItem
 from views.components.dropdown import StyledDropdown
 from views.components.issue_report_detail_view import open_detail_dialog
+from controllers.issue_report_detail_controller import IssueReportDetailController
 
 class IssueReportCard(ft.Container):
     def __init__(
@@ -170,6 +171,10 @@ class IssueReportCard(ft.Container):
             if can_edit_delete else ft.Container()
         )
 
+        def handle_status_change(e: ft.ControlEvent):
+            new_status = e.control.value  
+            IssueReportDetailController.change_issue_report_status(issue_id, new_status)
+
         status_component = StyledDropdown(
             value=status,
             options=["diterima", "sedang diverifikasi", "terverifikasi tidak valid", "diteruskan ke dinas terkait", "dalam pengerjaan", "solusi telah diimplementasikan"],
@@ -181,7 +186,7 @@ class IssueReportCard(ft.Container):
             bg_color="white",
             selected_icon=ft.Icon(ft.Icons.EXPAND_LESS_ROUNDED, color="white", size=20),
             trailing_icon=ft.Icon(ft.Icons.EXPAND_MORE_ROUNDED, color="white", size=20),
-            on_change=status
+            on_change=handle_status_change
         ) if can_change_status else Badge(status)
 
 
