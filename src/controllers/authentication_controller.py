@@ -8,6 +8,8 @@ from controllers.authorization_controller import AuthorizationController
 from pathlib import Path
 from PIL import Image
 import os
+from datetime import datetime
+import uuid
 class AuthenticationController:
 
     def cancel_registration() -> dict:
@@ -274,3 +276,4 @@ class AuthenticationController:
         except Exception as e:
             return {"ok" : False, "status" : 500, "message" : str(e)}
 
+    

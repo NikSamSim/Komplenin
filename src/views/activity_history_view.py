@@ -1,6 +1,5 @@
 import flet as ft
-from views.components.search_bar import SearchBar
-from views.components.button_profile import ProfileButton
+from views.components.header import HeaderWithSearch
 from views.components.issue_report_list_view import IssueReportListView
 from views.components.issue_report_detail_view import open_detail_dialog  
 from controllers.activity_history_controller import ActivityHistoryController
@@ -16,8 +15,13 @@ class ActivityHistoryView(ft.Container):
         self.expand = True
         self.current_user = SessionController.get_user()        
     
-        self.search_bar = SearchBar(on_search=self._on_search)
-        self.profile_btn = ProfileButton(image_src="")
+        # --- HEADER ---
+        self.header = HeaderWithSearch(
+            page=page,
+            on_search=self._on_search,
+            on_sort=None,
+            on_filter=None 
+        )
 
         self.list_view_my_reports = IssueReportListView(page, [])
         self.list_view_support = IssueReportListView(page, [])
@@ -41,91 +45,65 @@ class ActivityHistoryView(ft.Container):
                 ft.Tab(
                     text="Laporan Saya", 
                     icon=ft.Icons.DESCRIPTION_OUTLINED,
-                    content=ft.Container(
-                        padding=ft.padding.only(top=20),
-                        content=self.list_view_my_reports
-                    )
+                    content=ft.Container(padding=ft.padding.only(top=20), content=self.list_view_my_reports)
                 ),
                 ft.Tab(
                     text="Komentar", 
                     icon=ft.Icons.CHAT_BUBBLE_OUTLINE,
-                    content=ft.Container(
-                        padding=ft.padding.only(top=20),
-                        content=self.list_view_comments
-                    )
+                    content=ft.Container(padding=ft.padding.only(top=20), content=self.list_view_comments)
                 ),
                 ft.Tab(
                     text="Support Vote", 
-                    icon=ft.Icons.THUMB_UP_OUTLINED, # Support tetap outlined
-                    content=ft.Container(
-                        padding=ft.padding.only(top=20),
-                        content=self.list_view_support
-                    )
+                    icon=ft.Icons.ARROW_CIRCLE_UP,
+                    content=ft.Container(padding=ft.padding.only(top=20), content=self.list_view_support)
                 ),
                 ft.Tab(
                     text="Solution Vote", 
                     icon=ft.Icons.THUMB_UP,
-                    content=ft.Container(
-                        padding=ft.padding.only(top=20),
-                        content=self.list_view_solution
-                    )
+                    content=ft.Container(padding=ft.padding.only(top=20), content=self.list_view_solution)
                 ),
             ]
         )
-        self.content = ft.Row(
+
+        # Layout
+        self.content = ft.Container(
             expand=True,
-            spacing=0,
-            controls=[
-                ft.Container(
-                    expand=True,
-                    bgcolor=NEUTRALS[50],
-                    padding=ft.padding.all(SPACING['lg']),
-                    content=ft.Column(
-                        expand=True,
-                        spacing=SPACING["lg"],
+            bgcolor=NEUTRALS[50],
+            padding=ft.padding.all(SPACING['lg']),
+            content=ft.Column(
+                expand=True,
+                spacing=SPACING["lg"],
+                controls=[
+                    self.header, 
+                    
+                    ft.Column(
+                        spacing=4,
                         controls=[
-                            ft.Row(
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                                controls=[
-                                    self.search_bar,
-                                    self.profile_btn,
-                                ],
-                            ),
-                            ft.Column(
-                                spacing=4,
-                                controls=[
-                                    ft.Text("Riwayat Aktivitas", style=TEXT_STYLE["t2"], color=NEUTRALS[800]),
-                                ]
-                            ),
-                            ft.Container(
-                                expand=True,
-                                bgcolor=BASE["white"],
-                                border_radius=RADIUS["lg"],
-                                padding=PADDING["lg"],
-                                shadow=SHADOWS["elevation_1"],
-                                content=self.tabs
-                            )
+                            ft.Text("Riwayat Aktivitas", style=TEXT_STYLE["t2"], color=NEUTRALS[800]),
                         ]
+                    ),
+                    ft.Container(
+                        expand=True,
+                        bgcolor=BASE["white"],
+                        border_radius=RADIUS["lg"],
+                        padding=PADDING["lg"],
+                        shadow=SHADOWS["elevation_1"],
+                        content=self.tabs
                     )
-                )
-            ]
+                ]
+            )
         )
         self._load_my_reports()
 
     def _on_search(self, query):
-        print(f"Searching: {query}")
+        print(f"Searching in History: {query}")
 
     def _on_tab_change(self, e):
         idx = e.control.selected_index
-        if idx == 0:
-            self._load_my_reports()
-        elif idx == 1:
-            self._load_comments()
-        elif idx == 2:
-            self._load_support_votes()
-        elif idx == 3:
-            self._load_solution_votes()
+        if idx == 0: self._load_my_reports()
+        elif idx == 1: self._load_comments()
+        elif idx == 2: self._load_support_votes()
+        elif idx == 3: self._load_solution_votes()
 
     def _delete_comment(self, comment_id):
         try:
@@ -135,23 +113,18 @@ class ActivityHistoryView(ft.Container):
                 self.page.snack_bar.open = True
                 self.page.update()
                 self._load_comments() 
-            else:
-                raise Exception(res.get("message"))
+            else: raise Exception(res.get("message"))
         except Exception as e:
-            self.page.snack_bar = ft.SnackBar(ft.Text(f"Gagal menghapus: {str(e)}"), bgcolor=ERROR[500])
+            self.page.snack_bar = ft.SnackBar(ft.Text(f"Gagal: {str(e)}"), bgcolor=ERROR[500])
             self.page.snack_bar.open = True
             self.page.update()
 
     def _open_report_dialog(self, report_id):
-        if not report_id:
-            return
-
-        try:
+         if not report_id: return
+         try:
             report = IssueReportController.get_issue_report_detail(report_id)
-            is_owner = False
             current_user_id = self.current_user.get_id() if self.current_user else None
-            if current_user_id and report.get_user_id() == current_user_id:
-                is_owner = True
+            is_owner = (current_user_id and report.get_user_id() == current_user_id)
             status_val = report.get_latest_status()
             status_str = getattr(status_val, "status", status_val) if not isinstance(status_val, str) else status_val
 
@@ -165,25 +138,18 @@ class ActivityHistoryView(ft.Container):
                 "date": str(report.get_upload_time())[:10],
                 "image": report.get_image_path(),
                 "status": status_str,
-                
                 "support_count": report.get_support_vote_count(),
                 "comment_count": report.get_comment_count(), 
                 "solution_up_count": report.get_solution_up_vote_count(),
                 "solution_down_count": report.get_solution_down_vote_count(),
-                
                 "is_logged_in_user": True,
                 "is_owner": is_owner,
                 "current_user_id": current_user_id,
                 "comments": None 
             }
             open_detail_dialog(self.page, report_data)
-
-        except Exception as e:
-            print(f"Gagal membuka detail: {e}")
-            self.page.snack_bar = ft.SnackBar(ft.Text(f"Gagal memuat detail: {str(e)}"), bgcolor=ERROR[500])
-            self.page.snack_bar.open = True
-            self.page.update()
-
+         except Exception as e:
+            print(e)
 
     def _transform_data(self, raw_reports):
         transformed = []
@@ -247,34 +213,21 @@ class ActivityHistoryView(ft.Container):
         self.list_view_comments.controls.clear()
         try:
             comments = CommentController.get_all_comment_by_current_user()
-            
-            if not comments:
-                self._show_empty_comments()
+            if not comments: self._show_empty_comments()
             else:
                 user_name = self.current_user.get_name() if self.current_user else "Pengguna"
-                
                 for com in comments:
                     report_title = f"Laporan #{com.get_issue_report_id()}"
                     try:
                         ir = IssueReportController.get_issue_report_detail(com.get_issue_report_id())
-                        if ir: 
-                            report_title = ir.get_title()
-                    except: 
-                        pass
-
-                    self.list_view_comments.controls.append(
-                        self._build_comment_card(com, user_name, report_title)
-                    )
-            
+                        if ir: report_title = ir.get_title()
+                    except: pass
+                    self.list_view_comments.controls.append(self._build_comment_card(com, user_name, report_title))
             self.list_view_comments.update()
-        except Exception as e:
-            print(f"Error loading comments: {e}")
-            self._show_empty_comments()
-            self.list_view_comments.update()
+        except:
+             self.list_view_comments.update()
 
     def _build_comment_card(self, comment, user_name, report_title):
-        issue_id = comment.get_issue_report_id()
-
         return ft.Container(
             padding=PADDING["lg"],
             border=ft.border.all(1, NEUTRALS[200]),
@@ -283,53 +236,20 @@ class ActivityHistoryView(ft.Container):
             content=ft.Column(
                 spacing=12,
                 controls=[
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        controls=[
-                            ft.Row(
-                                spacing=10,
-                                controls=[
-                                    ft.CircleAvatar(
-                                        foreground_image_src="assets/images/default_profile.png",
-                                        radius=16,
-                                        bgcolor=PRIMARY[100],
-                                        content=ft.Icon(ft.Icons.PERSON, size=16, color=PRIMARY[600])
-                                    ),
-                                    ft.Column(
-                                        spacing=0,
-                                        controls=[
-                                            ft.Text(user_name, style=TEXT_STYLE["t6"], color=NEUTRALS[800]),
-                                        ]
-                                    )
-                                ]
-                            ),
-                            ft.IconButton(
-                                icon=ft.Icons.DELETE_OUTLINED,
-                                icon_color=ERROR[500],
-                                tooltip="Hapus Komentar",
-                                icon_size=20,
-                                on_click=lambda e: self._delete_comment(comment.get_id())
-                            )
-                        ]
-                    ),
+                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                            ft.Row(spacing=10, controls=[
+                                    ft.CircleAvatar(foreground_image_src="assets/images/default_profile.png", radius=16, bgcolor=PRIMARY[100], content=ft.Icon(ft.Icons.PERSON, size=16, color=PRIMARY[600])),
+                                    ft.Text(user_name, style=TEXT_STYLE["t6"], color=NEUTRALS[800])
+                            ]),
+                            ft.IconButton(icon=ft.Icons.DELETE_OUTLINED, icon_color=ERROR[500], tooltip="Hapus", icon_size=20, on_click=lambda e: self._delete_comment(comment.get_id()))
+                    ]),
                     ft.Divider(height=1, color=NEUTRALS[100]),
-                    
                     ft.Text(f"Mengomentari: {report_title}", size=12, color=PRIMARY[600], weight=ft.FontWeight.BOLD),
                     ft.Text(comment.get_content(), style=TEXT_STYLE["p3"], color=NEUTRALS[600]),
-                    
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.END,
-                        controls=[
+                    ft.Row(alignment=ft.MainAxisAlignment.END, controls=[
                             ft.Text(str(comment.get_upload_time())[:16], size=10, color=NEUTRALS[400]),
-                            ft.TextButton(
-                                "Lihat Detail",
-                                style=ft.ButtonStyle(color=PRIMARY[500]),
-                                icon=ft.Icons.ARROW_FORWARD,
-                                icon_color=PRIMARY[500],
-                                on_click=lambda e: self._open_report_dialog(issue_id)
-                            )
-                        ]
-                    )
+                            ft.TextButton("Lihat Detail", style=ft.ButtonStyle(color=PRIMARY[500]), icon=ft.Icons.ARROW_FORWARD, icon_color=PRIMARY[500], on_click=lambda e: self._open_report_dialog(comment.get_issue_report_id()))
+                    ])
                 ]
             )
         )
