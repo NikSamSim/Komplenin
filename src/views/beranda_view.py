@@ -26,8 +26,8 @@ class BerandaView(ft.Container):
         self.list_view = IssueReportListView(page, [], on_detail_click=self._handle_detail_update)
         self.content = ft.Container(
             expand=True,
-            bgcolor=NEUTRALS[50],
-            padding=ft.padding.all(SPACING['lg']),
+            bgcolor="white",
+            padding=ft.padding.only(left = PADDING["md"]),
             content=ft.Column(
                 expand=True,
                 spacing=SPACING["lg"],
@@ -35,10 +35,9 @@ class BerandaView(ft.Container):
                     self.header,
                     ft.Container(
                         expand=True,
-                        bgcolor=BASE["white"],
+                        bgcolor = NEUTRALS[50],
                         border_radius=RADIUS["lg"],
-                        padding=PADDING["lg"],
-                        shadow=SHADOWS["elevation_1"],
+                        padding=PADDING["md"],
                         content=self.list_view
                     )
                 ]
