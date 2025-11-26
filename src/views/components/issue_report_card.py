@@ -50,9 +50,9 @@ class IssueReportCard(ft.Container):
     ):
         super().__init__()
 
-        # LOGIC ENABLE/DISABLE
         is_citizen_role = user_role in ("warga", "citizen")
-        can_support = is_citizen_role
+        is_closed = status and status.lower() in ('terverifikasi tidak valid', 'laporan berakhir tidak memuaskan', 'laporan berakhir memuaskan', 'laporan ditutup otomatis')
+        can_support = is_citizen_role and not is_closed
         can_comment = is_citizen_role
         can_solution_vote = is_citizen_role and (status and status.lower() == "solusi telah diimplementasikan")
         can_edit_delete = is_owner and (status == "Diterima")

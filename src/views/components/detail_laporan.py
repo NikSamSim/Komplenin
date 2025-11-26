@@ -34,10 +34,9 @@ def detail_laporan(
 ):
     """Left section - 63% width with xpadding 60, ypadding 40, spacing 20"""
     
-    # LOGIC ENABLE/DISABLE
-    # Only citizens (warga) can support, comment, and vote on solutions
-    can_support = is_logged_in_user  # is_logged_in_user should be True only for citizens
-    can_comment = is_logged_in_user  # is_logged_in_user should be True only for citizens
+    is_closed = status.lower() in ('terverifikasi tidak valid', 'laporan berakhir tidak memuaskan', 'laporan berakhir memuaskan', 'laporan ditutup otomatis')
+    can_support = is_logged_in_user and not is_closed
+    can_comment = is_logged_in_user
     can_solution_vote = is_logged_in_user and (status.lower() == "solusi telah diimplementasikan")
     
     # LOCATION COMPONENT
