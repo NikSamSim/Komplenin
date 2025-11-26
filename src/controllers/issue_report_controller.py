@@ -48,7 +48,7 @@ class IssueReportController:
                 resized.save(img_path, format="JPEG")
 
             issue_report_dictionary = {
-                "user_id" : 22,
+                "user_id" : user.get_id(),
                 "title" : title,
                 "description" : description,
                 "category" : category,
