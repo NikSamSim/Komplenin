@@ -29,13 +29,16 @@ class IssueReportController:
             with Image.open(selected_file) as img:
                 img.load()
 
-                # FIX: convert RGBA or palette images to RGB
                 if img.mode in ("RGBA", "P"):
                     img = img.convert("RGB")
 
                 resized = img.resize((200, 200))
 
-                issue_reports_images_dir = Path("../database/images/issue_reports/")
+                current = Path(__file__).resolve()
+
+                src_root = current.parent.parent
+
+                issue_reports_images_dir = src_root / "database" / "images" / "issue_reports"
                 if not os.path.exists(issue_reports_images_dir):
                     os.makedirs(issue_reports_images_dir)
 

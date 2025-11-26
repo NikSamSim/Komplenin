@@ -26,9 +26,6 @@ class IssueReportStatus(BaseEntity):
                                 'dalam pengerjaan', 'solusi telah diimplementasikan', 'laporan berakhir tidak memuaskan',
                                 'laporan berakhir memuaskan', 'laporan ditutup otomatis']:
             raise ValueError("Status is not valid")
-        
-        if isinstance(self.__update_time, datetime):
-            self.__update_time = self.__update_time.isoformat()
     
     def to_record(self):
         return {

@@ -58,8 +58,6 @@ class IssueReport(BaseEntity):
         if not self.__category or self.__category not in ['fasilitas umum', 'lingkungan', 'lalu lintas',
                                     'transportasi', 'administrasi', 'lainnya']:
             raise ValueError("Category is not valid")
-
-        # upload_time sudah dijamin ada oleh __init__
         
         if self.__image_path is None:
             raise ValueError("image cannot be empty")
