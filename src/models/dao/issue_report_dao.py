@@ -14,9 +14,20 @@ class IssueReportDao(BaseDao):
                         (?, ?, ?, ?, ?, ?, ?)
                 """
         try:
+            # 1. Jalankan Query
             self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
                         record["location"], record["upload_time"], record["image_path"],))
+            
+            # 2. AMBIL ID BARU (Penting!)
+            # Menggunakan self.cursor karena mewarisi dari BaseDao
+            new_id = self.cursor.lastrowid 
+            
+            # 3. SET ID KE OBJECT
+            issue_report.set_id(new_id)
+
         except Exception as e:
+            # Print error agar terlihat di terminal jika ada masalah lain
+            print(f"[DAO ERROR] Failed to create issue report: {e}") 
             raise RuntimeError("Failed to create issue report")
         
     
