@@ -294,7 +294,7 @@ class IssueReportCard(ft.Container):
 
         # CARD
         self.bgcolor = "white"
-        self.margin = ft.margin.only(top=12)
+        self.margin = ft.margin.only(top=8)
         self.border_radius = RADIUS["lg"]
         self.shadow = SHADOWS["elevation_1"]  
         self.padding = 24

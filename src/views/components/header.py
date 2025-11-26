@@ -7,7 +7,6 @@ from views.components.button_profile import ButtonProfile
 def HeaderWithSearch(page: ft.Page, on_search=None, on_sort=None, on_filter=None):
     return ft.Container(
         alignment=ft.alignment.top_center,   # nempel atas
-        padding=ft.padding.only(top=0, bottom=8),
         height=60,  # fix height supaya stabil
         content=ft.Row(
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,

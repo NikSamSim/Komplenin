@@ -37,7 +37,7 @@ class BerandaView(ft.Container):
                         expand=True,
                         bgcolor = NEUTRALS[50],
                         border_radius=RADIUS["lg"],
-                        padding=PADDING["md"],
+                        padding=PADDING["lg"],
                         content=self.list_view
                     )
                 ]

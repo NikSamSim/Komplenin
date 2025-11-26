@@ -1,5 +1,5 @@
 import flet as ft
-from views.components.header import HeaderWithSearch
+from views.components.header import HeaderProfileOnly
 from views.components.issue_report_list_view import IssueReportListView
 from views.components.issue_report_detail_view import open_detail_dialog  
 from controllers.activity_history_controller import ActivityHistoryController
@@ -16,11 +16,8 @@ class ActivityHistoryView(ft.Container):
         self.current_user = SessionController.get_user()        
     
         # --- HEADER ---
-        self.header = HeaderWithSearch(
-            page=page,
-            on_search=self._on_search,
-            on_sort=None,
-            on_filter=None 
+        self.header = HeaderProfileOnly(
+            page=page
         )
 
         self.list_view_my_reports = IssueReportListView(page, [])
