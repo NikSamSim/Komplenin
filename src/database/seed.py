@@ -79,7 +79,7 @@ for i in range (1, 31):
             "name" : fake.name() + f"_{uuid.uuid4().hex[:4]}",
             "password" : password,
             "role" : role,
-            "image_path" : image_path,
+            "image_path" : str(image_path),
             "is_registered" : is_registered
         }
         citizen_ids.append(i)
@@ -92,7 +92,7 @@ for i in range (1, 31):
             "name" : fake.institution_name() + f"_{uuid.uuid4().hex[:4]}",
             "password" : fake.password(),
             "role" : role,
-            "image_path" : image_path,
+            "image_path" : str(image_path),
             "is_registered" : True
         }
     users.append(user)
@@ -206,10 +206,10 @@ with sqlite3.connect(database_path) as connection:
     seeding_users_query = ("""
         INSERT INTO 'users'
                     (national_id, government_id, mother_name, family_card_id,
-                    name, password, role, is_registered)
+                    name, password, role, image_path, is_registered)
             VALUES
                     (:national_id, :government_id, :mother_name, :family_card_id,
-                    :name, :password, :role, :is_registered)
+                    :name, :password, :role, :image_path, :is_registered)
         """)
     cursor.executemany(seeding_users_query, users)
 
