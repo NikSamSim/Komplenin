@@ -50,13 +50,13 @@ class IssueReportCard(ft.Container):
     ):
         super().__init__()
 
-        is_citizen_role = user_role in ("warga", "citizen")
+        is_citizen_role = user_role in ("citizen")
         is_closed = status and status.lower() in ('terverifikasi tidak valid', 'laporan berakhir tidak memuaskan', 'laporan berakhir memuaskan', 'laporan ditutup otomatis')
         can_support = is_citizen_role and not is_closed
         can_comment = is_citizen_role
         can_solution_vote = is_citizen_role and (status and status.lower() == "solusi telah diimplementasikan")
         can_edit_delete = is_owner and (status == "Diterima")
-        can_change_status = user_role=="pemerintah" and not(status=="Solusi Telah Diimplementasikan" or status == "Ditutup Otomatis" or status == "Solusi Memuaskan" or status == "Solusi Tidak Memuaskan")
+        can_change_status = user_role=="government" and status.lower() not in ('terverifikasi tidak valid', 'laporan berakhir tidak memuaskan', 'laporan berakhir memuaskan', 'laporan ditutup otomatis')
 
 
         # IMAGE
@@ -172,7 +172,7 @@ class IssueReportCard(ft.Container):
 
         status_component = StyledDropdown(
             value=status,
-            options=["Solusi Telah Diimplementasikan", "Otomatis Ditutup", "Solusi Memuaskan", "Solusi Tidak Memuaskan"],
+            options=["diterima", "sedang diverifikasi", "terverifikasi tidak valid", "diteruskan ke dinas terkait", "dalam pengerjaan", "solusi telah diimplementasikan"],
             border_color="transparent",
             width=280,
             radius=50,
