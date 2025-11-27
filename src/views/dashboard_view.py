@@ -71,19 +71,15 @@ class DashboardView(ft.Container):
         status_dist = data.get("status_distribution", [])
         total_reports = data.get("total_reports", 0)
         
-        stats_map = {
-            "Diterima": 0,
-            "Sedang Diverifikasi": 0,
-            "Diteruskan ke Dinas": 0,
-            "Dalam Pengerjaan": 0,
-            "Sedang Voting": 0
-        }
+        # Mapping status dari database ke label UI - data langsung dari backend
+        stats_map = {}
         
+        # Populate stats_map dari status_distribution yang kembali dari database
         for s in status_dist:
             status = s.get("status", "")
             count = s.get("count", 0)
-            if status in stats_map:
-                stats_map[status] = count
+            # Use status langsung dari database sebagai key
+            stats_map[status] = count
         
         stats_row = ft.Row(
             spacing=SPACING["md"],
@@ -92,13 +88,37 @@ class DashboardView(ft.Container):
             scroll=ft.ScrollMode.AUTO
         )
         
-        stat_cards_data = [
-            ("Diterima", stats_map["Diterima"], PRIMARY[500]),
-            ("Sedang Diverifikasi", stats_map["Sedang Diverifikasi"], SECONDARY[500]),
-            ("Diteruskan ke Dinas", stats_map["Diteruskan ke Dinas"], WARNING[500]),
-            ("Dalam Pengerjaan", stats_map["Dalam Pengerjaan"], SUCCESS[500]),
-            ("Sedang Voting", stats_map["Sedang Voting"], ERROR[400]),
+        # Hanya ambil 5 status yang spesifik dengan huruf pertama kapital
+        status_order = [
+            "diterima",
+            "sedang diverifikasi",
+            "diteruskan ke dinas terkait",
+            "dalam pengerjaan",
+            "solusi telah diimplementasikan"
         ]
+        
+        color_map = {
+            "diterima": PRIMARY[500],
+            "sedang diverifikasi": SECONDARY[500],
+            "diteruskan ke dinas terkait": WARNING[500],
+            "dalam pengerjaan": SUCCESS[500],
+            "solusi telah diimplementasikan": SUCCESS[400]
+        }
+        
+        # Build stat cards hanya untuk 5 status yang ditentukan
+        stat_cards_data = []
+        for status_key in status_order:
+            # Cari count dari stats_map (case-insensitive)
+            count = 0
+            for key, val in stats_map.items():
+                if key.lower() == status_key.lower():
+                    count = val
+                    break
+            
+            # Capitalize setiap kata pertama
+            label = " ".join(word.capitalize() for word in status_key.split())
+            color = color_map.get(status_key, PRIMARY[500])
+            stat_cards_data.append((label, count, color))
         
         for label, value, color in stat_cards_data:
             stats_row.controls.append(self._stat_card(label, str(value), color))
@@ -108,8 +128,21 @@ class DashboardView(ft.Container):
         max_count = max([m.get("count", 0) for m in months], default=1) or 1
         month_names = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Des"]
         
-        # Definisi warna: abu untuk < target, biru untuk >= target
-        target_value = 100
+        # Warna-warna beragam untuk setiap bulan (lebih berwarna-warni)
+        bar_colors = [
+            PRIMARY[500],      # Biru - Jan
+            PRIMARY[400],      # Biru muda - Feb
+            SECONDARY[500],    # Ungu - Mar
+            SECONDARY[400],    # Ungu muda - Apr
+            SUCCESS[500],      # Hijau - Mei
+            SUCCESS[400],      # Hijau muda - Jun
+            WARNING[500],      # Orange - Jul
+            WARNING[400],      # Orange muda - Aug
+            ERROR[500],        # Merah - Sep
+            ERROR[400],        # Merah muda - Okt
+            "#9C27B0",         # Deep purple - Nov
+            "#00BCD4"          # Cyan - Des
+        ]
         
         month_bars = []
         for idx, m in enumerate(months):
@@ -117,11 +150,8 @@ class DashboardView(ft.Container):
             month_name = month_names[idx] if idx < len(month_names) else str(idx + 1)
             bar_height = 150 if max_count == 0 else (count / max_count) * 150
             
-            # Tentukan warna: abu jika < target, biru jika >= target
-            if count < target_value:
-                color = NEUTRALS[400]
-            else:
-                color = PRIMARY[400]
+            # Gunakan warna dari array (cycling jika perlu)
+            color = bar_colors[idx % len(bar_colors)]
             
             # Column dengan bar di bawah, text di atas
             bar_col = ft.Column(
@@ -134,7 +164,7 @@ class DashboardView(ft.Container):
                         bgcolor=color,
                         border_radius=ft.border_radius.only(top_left=RADIUS["sm"], top_right=RADIUS["sm"]),
                         alignment=ft.alignment.top_center,
-                        content=ft.Text(str(count), size=11, color=BASE["white"] if count >= target_value else NEUTRALS[800], weight="bold")
+                        content=ft.Text(str(count), size=11, color=BASE["white"], weight="bold")
                     ),
                     ft.Text(month_name, size=11, color=NEUTRALS[600])
                 ]
@@ -156,7 +186,7 @@ class DashboardView(ft.Container):
         
         # Container untuk chart dengan bar RATA BAWAH
         chart_container = ft.Container(
-            height=220,
+            expand=True,
             padding=PADDING["md"],
             bgcolor=NEUTRALS[50],
             border_radius=RADIUS["md"],
@@ -172,41 +202,24 @@ class DashboardView(ft.Container):
         chart_section = ft.Container(
             bgcolor=BASE["white"],
             border_radius=RADIUS["lg"],
-            padding=PADDING["xl"],
-            expand=True,
+            padding=PADDING["md"],
+            height=350,
             content=ft.Column([
                 chart_tabs,
-                ft.Container(height=SPACING["sm"]),
+                ft.Container(height=4),
                 chart_container
-            ], spacing=SPACING["sm"])
+            ], spacing=SPACING["sm"], expand=True)
         )
 
-        # === LAPORAN DARURAT & TERBARU ===
+        # === LAPORAN TERBARU ===
         recent_reports = data.get("recent_reports", [])
-        
-        laporan_darurat = ft.Container(
-            bgcolor=BASE["white"],
-            border_radius=RADIUS["lg"],
-            padding=PADDING["xl"],
-            width=300,
-            content=ft.Column([
-                ft.Text("Laporan Darurat", style=TEXT_STYLE["t5"], color=NEUTRALS[800]),
-                ft.Container(height=SPACING["sm"]),
-                ft.Column([
-                    self._laporan_item(
-                        r.get("title", "Tidak ada judul")[:30] + "..." if len(r.get("title", "")) > 30 else r.get("title", "Tidak ada judul"), 
-                        r.get("reporter_name", "Unknown")
-                    )
-                    for r in recent_reports[:5]
-                ], spacing=SPACING["sm"], scroll=ft.ScrollMode.AUTO) if recent_reports else ft.Text("Tidak ada laporan darurat", color=NEUTRALS[400], size=13)
-            ])
-        )
         
         laporan_terbaru = ft.Container(
             bgcolor=BASE["white"],
             border_radius=RADIUS["lg"],
             padding=PADDING["xl"],
             width=300,
+            height=350,
             content=ft.Column([
                 ft.Text("Laporan Terbaru", style=TEXT_STYLE["t5"], color=NEUTRALS[800]),
                 ft.Container(height=SPACING["sm"]),
@@ -220,12 +233,11 @@ class DashboardView(ft.Container):
             ])
         )
 
-        # ROW: Chart + Laporan Darurat + Laporan Terbaru
+        # ROW: Chart + Laporan Terbaru
         chart_and_reports_row = ft.Row([
             chart_section,
-            laporan_darurat,
             laporan_terbaru
-        ], spacing=SPACING["md"])
+        ], spacing=SPACING["md"], vertical_alignment=ft.CrossAxisAlignment.START)
 
         # === KINERJA PEMERINTAH - DONUT CHART PROPER ===
         kinerja_data = [
@@ -330,7 +342,6 @@ class DashboardView(ft.Container):
         cat_colors = [PRIMARY[400], PRIMARY[600], SECONDARY[500], SUCCESS[500], WARNING[500], ERROR[500]]
         
         cat_bars = []
-        cat_labels = []
         
         for idx, c in enumerate(cat_dist):
             count = c.get("count", 0)
@@ -340,18 +351,23 @@ class DashboardView(ft.Container):
             
             cat_short = category[:10] + ".." if len(category) > 10 else category
             
-            cat_bars.append(
-                ft.Container(
-                    width=60,
-                    height=max(40, bar_height),
-                    bgcolor=color,
-                    border_radius=ft.border_radius.only(top_left=RADIUS["md"], top_right=RADIUS["md"])
-                )
+            # Column dengan bar di bawah, angka di atas (seperti monthly chart)
+            bar_col = ft.Column(
+                spacing=4,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Container(
+                        width=60,
+                        height=max(40, bar_height),
+                        bgcolor=color,
+                        border_radius=ft.border_radius.only(top_left=RADIUS["md"], top_right=RADIUS["md"]),
+                        alignment=ft.alignment.top_center,
+                        content=ft.Text(str(count), size=11, color=BASE["white"], weight="bold")
+                    ),
+                    ft.Text(cat_short, size=11, color=NEUTRALS[600], text_align=ft.TextAlign.CENTER, width=60)
+                ]
             )
-            
-            cat_labels.append(
-                ft.Text(cat_short, size=11, color=NEUTRALS[600], text_align=ft.TextAlign.CENTER, width=60)
-            )
+            cat_bars.append(bar_col)
         
         # Chart area dengan bar rata bawah
         cat_chart_area = ft.Container(
@@ -365,14 +381,6 @@ class DashboardView(ft.Container):
             )
         )
         
-        # Label row di bawah chart
-        cat_label_row = ft.Row(
-            spacing=SPACING["md"],
-            alignment=ft.MainAxisAlignment.START,
-            controls=cat_labels,
-            scroll=ft.ScrollMode.AUTO
-        )
-        
         kategori_section = ft.Container(
             bgcolor=BASE["white"],
             expand=True,
@@ -383,9 +391,7 @@ class DashboardView(ft.Container):
             content=ft.Column([
                 ft.Text("Kategori Laporan", style=TEXT_STYLE["t5"], color=NEUTRALS[800]),
                 ft.Container(height=SPACING["sm"]),
-                cat_chart_area,
-                ft.Container(height=SPACING["sm"]),
-                cat_label_row
+                cat_chart_area
             ])
         )
 
@@ -428,8 +434,7 @@ class DashboardView(ft.Container):
                     ),
                     ft.Icon(ft.Icons.TRENDING_UP, size=20, color=color)
                 ]),
-                ft.Text(value, style=TEXT_STYLE["t2"], color=NEUTRALS[900], weight="bold"),
-                ft.Text("-0.03%", style=TEXT_STYLE["p4"], color=NEUTRALS[400])
+                ft.Text(value, style=TEXT_STYLE["t2"], color=NEUTRALS[900], weight="bold")
             ], spacing=SPACING["sm"])
         )
     
