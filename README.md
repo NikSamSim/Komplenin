@@ -3,7 +3,7 @@
 Komplenin is a Flet-based application that helps citizens submit, track, and discuss public issues with the local government. The codebase follows a lightweight MVC approach: controllers hold the business logic, DAOs/entities handle SQLite persistence, and Flet views render the UI.
 
 ## Key Features
-- **Authentication & sessions** with role-based access (citizen, pemerintah, guest).
+- **Authentication & sessions** with role-based access (citizen, governement, guest).
 - **Issue submission workflow** including media upload, validation, and status lifecycle.
 - **Beranda feed** with search, sort, filter, support votes, and solution votes.
 - **Detail dialog** combining full issue metadata, edit/delete actions, comment thread, and status updates.
