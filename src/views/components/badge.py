@@ -11,15 +11,21 @@ class Badge(ft.Container):
         self.bgcolor = NEUTRALS[200]
         self.border_radius = 50
         self.alignment = ft.alignment.center
-
-        # Konten
-        self.content = ft.Text(
-            text,
-            size=16,
-            color=NEUTRALS[700],
-            weight=FONT_WEIGHT["medium"]
+        self.tooltip = text
+        
+        self.padding = ft.padding.symmetric(
+            vertical=8, 
+            horizontal=16
         )
 
-        # Non-interactive
+        self.content = ft.Text(
+            text.capitalize(),
+            size=16,
+            color=NEUTRALS[700],
+            weight=FONT_WEIGHT["medium"],
+            max_lines=1,
+            overflow="ellipsis",
+        )
+
         self.on_click = None
         self.disabled = True

@@ -6,7 +6,6 @@ from views.components.dropdown import StyledDropdown
 
 
 def SearchBar(on_search=None, on_sort=None, on_filter=None):
-    # SEARCH FIELD
     search_field = ft.SearchBar(
         bar_bgcolor=NEUTRALS[100],
         view_bgcolor=NEUTRALS[100],
@@ -39,7 +38,6 @@ def SearchBar(on_search=None, on_sort=None, on_filter=None):
         on_change=(lambda e: on_search(e.control.value) if on_search else None),
     )
 
-    # SORT BUTTON
     sort_btn = StyledDropdown(
         options=["Terpopuler", "Terbaru", "Terlama", "Paling Banyak Komentar"],
         selected_icon=ft.Icon(ft.Icons.SWAP_VERT_ROUNDED, color=NEUTRALS[400]),
@@ -51,16 +49,6 @@ def SearchBar(on_search=None, on_sort=None, on_filter=None):
         on_change=(lambda e: on_sort(e.control.value) if on_sort else None),
     )
 
-
-    # FILTER BUTTON
-    filter_btn = IconButton(
-        icon=ft.Icons.TUNE,
-        size=20,
-        on_click=(lambda: on_filter() if on_filter else None),
-    )
-
-
-    # DIVIDER VERTICAL
     divider = ft.Container(
         width=1,
         height=30,
@@ -68,25 +56,16 @@ def SearchBar(on_search=None, on_sort=None, on_filter=None):
         margin=ft.margin.symmetric(horizontal=SPACING["sm"])
     )
 
-    # WRAPPER SEARCH AREA
     return ft.Row(
         expand=True,
         spacing=SPACING["lg"],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         controls=[
-            # SEARCH FIELD (expand)
             ft.Container(
                 expand=True,
                 content=search_field,
             ),
-
-            # SORT
             sort_btn,
-
-            # FILTER
-            filter_btn,
-
-            # DIVIDER
             divider,
         ]
     )

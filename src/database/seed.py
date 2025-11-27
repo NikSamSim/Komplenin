@@ -49,8 +49,8 @@ fake.add_provider(faker_edu.Provider)
 # user
 users = []
 citizen_ids = []
-
-for i in range (1, 31):
+registered_citizen_ids = []
+for i in range (1, 41):
     role = random.choice(['citizen', 'government'])
     has_profile_picture = random.choice([True, False])
     image_path = None
@@ -71,6 +71,7 @@ for i in range (1, 31):
         password = None
         if is_registered:
             password = fake.password()
+            registered_citizen_ids.append(i)
         user = {
             "national_id" : fake.ssn(),
             "government_id" : None,
@@ -79,7 +80,7 @@ for i in range (1, 31):
             "name" : fake.name() + f"_{uuid.uuid4().hex[:4]}",
             "password" : password,
             "role" : role,
-            "image_path" : image_path,
+            "image_path" : str(image_path),
             "is_registered" : is_registered
         }
         citizen_ids.append(i)
@@ -92,14 +93,14 @@ for i in range (1, 31):
             "name" : fake.institution_name() + f"_{uuid.uuid4().hex[:4]}",
             "password" : fake.password(),
             "role" : role,
-            "image_path" : image_path,
+            "image_path" : str(image_path),
             "is_registered" : True
         }
     users.append(user)
 
 # issue_report
 issue_reports = []
-for i in range (30):
+for i in range (50):
     # creating image for each
     image = Image.new(mode = "RGB", size = (200, 200),
                         color = (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)))
@@ -117,7 +118,7 @@ for i in range (30):
 
     # Preparing the dictionary
     issue_report = {
-        "user_id" : random.choice(citizen_ids),
+        "user_id" : random.choice(registered_citizen_ids),
         "title" : fake.sentence(),
         "description" : fake.paragraph(nb_sentences = 3),
         "category" : fake.reports_category(),
@@ -131,9 +132,9 @@ for i in range (30):
 comments = []
 for i in range (len(issue_reports)):
     report_created_time = issue_reports[i]["upload_time"]
-    for _ in range (random.randint(0, 3)):
+    for _ in range (random.randint(0, 4)):
         comment = {
-            "user_id" : random.choice(citizen_ids),
+            "user_id" : random.choice(registered_citizen_ids),
             "issue_report_id" : i + 1,
             "upload_time" : fake.date_time_between(start_date=report_created_time, end_date="now"),
             "content" : fake.paragraph(nb_sentences = 2)
@@ -144,7 +145,7 @@ for i in range (len(issue_reports)):
 support_votes = []
 for i in range (len(issue_reports)):
     # decide how many voters
-    voters_id = random.sample(citizen_ids, k = random.randint(0, len(citizen_ids)))
+    voters_id = random.sample(registered_citizen_ids, k = random.randint(0, len(registered_citizen_ids)))
     for id in voters_id:
         support_vote = {
             "user_id" : id,
@@ -182,7 +183,7 @@ for i in range (len(issue_reports)):
     if final_statuses[i] != "solusi telah diimplementasikan":
         continue
 
-    voters_id = random.sample(citizen_ids, k = random.randint(0, len(citizen_ids)))
+    voters_id = random.sample(registered_citizen_ids, k = random.randint(0, len(registered_citizen_ids)))
     for id in voters_id:
         up_vote = random.choice([True, False])
         solution_vote = {
@@ -206,10 +207,10 @@ with sqlite3.connect(database_path) as connection:
     seeding_users_query = ("""
         INSERT INTO 'users'
                     (national_id, government_id, mother_name, family_card_id,
-                    name, password, role, is_registered)
+                    name, password, role, image_path, is_registered)
             VALUES
                     (:national_id, :government_id, :mother_name, :family_card_id,
-                    :name, :password, :role, :is_registered)
+                    :name, :password, :role, :image_path, :is_registered)
         """)
     cursor.executemany(seeding_users_query, users)
 

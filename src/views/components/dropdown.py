@@ -21,7 +21,6 @@ def StyledDropdown(
 ):
     options = options or []
 
-    # Build dropdown options with styled text
     def get_options():
         opts = []
         for opt in options:
@@ -30,7 +29,7 @@ def StyledDropdown(
 
                     key=opt,
                     content=ft.Text(
-                        value=opt,
+                        value=opt.capitalize(),
                         size=14,
                         color=option_color,          
                         font_family="Poppins",

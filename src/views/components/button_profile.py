@@ -1,107 +1,124 @@
 import flet as ft
-from theme import NEUTRALS, SECONDARY, SHADOWS
+from theme import NEUTRALS, PRIMARY, TEXT_STYLE, SHADOWS, SECONDARY, SPACING
+from controllers.session_controller import SessionController
 
-
-class ProfileButton(ft.Container):
-    def __init__(self, image_src=None, disabled=False, active=False, on_click=None):
+class ButtonProfile(ft.Container):
+    def __init__(self, page: ft.Page):
         super().__init__()
+        self.page = page
+        self.current_user = SessionController.get_user()
+        self.role = SessionController.get_user_role()
+        self._setup_ui()
 
-        self.disabled = disabled
-        self.active = active
-        self.on_click_callback = on_click
 
-        self.size = 44
-        self.scale = 1.00
-
-        # CONTENT: foto atau fallback icon
-        if image_src:
-            content = ft.Image(
-                src=image_src,
-                width=34,
-                height=34,
-                border_radius=9999,
-                fit=ft.ImageFit.COVER,
-            )
+    def _setup_ui(self):
+        if self.current_user:
+            img_src = self.current_user.get_image_path()
+            initial = (self.current_user.get_name()[0].upper()
+                       if self.current_user.get_name()
+                       else "G")
         else:
-            content = ft.Icon(
-                ft.Icons.ACCOUNT_CIRCLE,
-                size=30,
-                color=self._icon_color(),
-            )
+            img_src = None
+            initial = "?"
 
-        self.inner = ft.Container(
-            content=content,
-            alignment=ft.alignment.center,
-            expand=True,
+        avatar = ft.Container(
+            width=40,
+            height=40,
+            border_radius=9999,
+            bgcolor=PRIMARY[100],
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            content=(
+                ft.Image(
+                    src=img_src,
+                    width=40,
+                    height=40,
+                    fit=ft.ImageFit.COVER,
+                )
+                if img_src else
+                ft.Text(
+                    initial,
+                    size=18,
+                    color=PRIMARY[600],
+                    weight=ft.FontWeight.BOLD,
+                )
+            ),
         )
 
-        # BASE BUTTON STYLE
+        avatar_container = ft.Container(
+            content=avatar,
+            padding=2,
+            border=ft.border.all(2, "white"),
+            border_radius=50,
+            shadow=SHADOWS["elevation_1"],
+        )
 
-        self.width = self.size
-        self.height = self.size
-        self.border_radius = 9999
-        self.padding = 0
-        self.bgcolor = self._bg_color()
+        if self.role == "guest":
+            menu_items = [
+                ft.PopupMenuItem(
+                    content=ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Icon(ft.Icons.LOGIN_ROUNDED, size=18, color=SECONDARY[500]),
+                            ft.Text("Masuk", color=NEUTRALS[700], size=14),
+                        ],
+                    ),
+                    on_click=lambda _: self.page.go("/login")
+                )
+            ]
 
-        self.content = self.inner
-
-        self.animate = 150
-        self.animate_scale = 150
-
-        # EVENTS
-        self.on_hover = self._hover
-        self.on_click = self._click if on_click and not disabled else None
-
-
-    # ICON STYLE
-    def _icon_color(self):
-        if self.disabled:
-            return NEUTRALS[300]
-        if self.active:
-            return SECONDARY[900]
-        return NEUTRALS[500]
-
-
-    # BACKGROUND STYLE
-    def _bg_color(self):
-        if self.active:
-            return NEUTRALS[200]    
-        return None                
-
-
-    # HOVER
-    def _hover(self, e):
-        if self.disabled:
-            return
-
-        is_hover = e.data == "true"
-
-        if self.active:
-            self.scale = 1.08 if is_hover else 1.00
-
-        else:
-            self.bgcolor = (
-                ft.Colors.with_opacity(1, NEUTRALS[200])
-                if is_hover else None
+            self.content = ft.PopupMenuButton(
+                content=avatar_container,
+                items=menu_items,
+                icon_color = SECONDARY[900],
+                icon_size = 20,
+                tooltip="Masuk ke Akun",
+                menu_position=ft.PopupMenuPosition.UNDER,
+                bgcolor="white",
+                elevation=4,
+                
             )
-            self.scale = 1.08 if is_hover else 1.00
+            return
+        menu_items = [
+            ft.PopupMenuItem(
+                content=ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Icon(ft.Icons.PERSON_ROUNDED, size=18, color=SECONDARY[500]),
+                            ft.Text("Profil Saya", color=NEUTRALS[700], size=14),
+                        ],
+                    ),
+                on_click=lambda _: self.page.go("/profile"),
+            ),
+            
+            ft.PopupMenuItem(
+                content=ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Icon(ft.Icons.LOGOUT_ROUNDED, size=18, color=SECONDARY[500]),
+                            ft.Text("Keluar", color=NEUTRALS[700], size=14),
+                        ],
+                    ),
+                on_click=self._handle_logout,
+            ),
+        ]
 
-        self.update()
+        self.content = ft.PopupMenuButton(
+            content=avatar_container,
+            items=menu_items,
+            tooltip="Akun Saya",
+            menu_position=ft.PopupMenuPosition.UNDER,
+            bgcolor="white",
+            elevation=4,
+        )
 
+    def _handle_logout(self, e):
+        SessionController.logout()
 
-    # CLICK
-    def _click(self, e):
-        if self.on_click_callback:
-            self.on_click_callback()
+        self.page.snack_bar = ft.SnackBar(
+            content=ft.Text("Berhasil keluar"),
+            bgcolor="green"
+        )
+        self.page.snack_bar.open = True
+        self.page.update()
 
-        self.active = not self.active
-
-        if isinstance(self.inner.content, ft.Icon):
-            self.inner.content.color = self._icon_color()
-
-        self.bgcolor = self._bg_color()
-
-        self.shadow = SHADOWS["elevation_2"] if self.active else SHADOWS["elevation_1"]
-
-        self.scale = 1.00
-        self.update()
+        self.page.go("/login")

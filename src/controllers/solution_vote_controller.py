@@ -28,9 +28,10 @@ class SolutionVoteController:
             "vote_type" : clicked_vote_type
         }
 
+        dao = SolutionVoteDao()
         if previous_vote == clicked_vote_type:
             # kalo sama lgsg delte
-            SolutionVoteDao.delete(current_user.get_id(), issue_report.get_id())
+            dao.delete(current_user.get_id(), issue_report.get_id())
             issue_report.set_current_user_solution_vote_type(0) # delete
             if clicked_vote_type == 1:
                 issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() - 1)
@@ -38,7 +39,7 @@ class SolutionVoteController:
                 issue_report.set_solution_down_vote_count(issue_report.get_solution_down_vote_count() - 1)
 
         elif previous_vote in (1, -1):
-            SolutionVoteDao.update(SolutionVote(solution_vote_dictionary))
+            dao.update(SolutionVote(solution_vote_dictionary))
             issue_report.set_current_user_solution_vote_type(clicked_vote_type)
             if clicked_vote_type == 1:
                 issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() + 1)
@@ -47,7 +48,7 @@ class SolutionVoteController:
                 issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() - 1)
                 issue_report.set_solution_down_vote_count(issue_report.get_solution_down_vote_count() + 1)
         else: # belum pernah vote
-            SolutionVoteDao.create(SolutionVote(solution_vote_dictionary))
+            dao.create(SolutionVote(solution_vote_dictionary))
             issue_report.set_current_user_solution_vote_type(clicked_vote_type)
             if clicked_vote_type == 1:
                 issue_report.set_solution_up_vote_count(issue_report.get_solution_up_vote_count() + 1)

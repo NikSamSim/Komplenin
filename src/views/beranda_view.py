@@ -1,48 +1,48 @@
 import flet as ft
-from views.components.side_bar import Sidebar
-from views.components.search_bar import SearchBar
-from views.components.button_profile import ProfileButton
-from theme import SPACING, TEXT_STYLE, NEUTRALS
+from views.components.header import HeaderWithSearch 
+from theme import SPACING, NEUTRALS, BASE, RADIUS, SHADOWS, PADDING
 from views.components.issue_report_list_view import IssueReportListView
 from views.components.filter_popup import FilterPopup
 from controllers.issue_report_list_controller import IssueReportListController
 from controllers.issue_report_controller import IssueReportController
-
+from controllers.session_controller import SessionController
 
 class BerandaView(ft.Container):
     def __init__(self, page: ft.Page):
         super().__init__()
         self.page = page
         self.expand = True
-        
-        # state
         self.search = None
         self.sort = None
         self.filter_params = {}
-
-        # components
-        self.search_bar = SearchBar(on_search=self._on_search_change, on_sort=self._on_sort_change, on_filter=self._on_filter_click)
-        self.profile_btn = ProfileButton(image_src="")
-        self.list_view = IssueReportListView([])
-
-        # layout
-        self.content = ft.Column(
-            expand=True,
-            spacing=SPACING["lg"],
-            controls=[
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    controls=[
-                        self.search_bar,
-                        self.profile_btn,
-                    ],
-                ),
-                ft.Container(expand=True, content=self.list_view)
-            ]
+        self.header = HeaderWithSearch(
+            page=page,
+            on_search=self._on_search_change,
+            on_sort=self._on_sort_change,
+            on_filter=self._on_filter_click
         )
 
-        # load initial data
+        self.list_view = IssueReportListView(page, [], on_detail_click=self._handle_detail_update)
+        self.content = ft.Container(
+            expand=True,
+            bgcolor="white",
+            padding=ft.padding.only(left = PADDING["md"]),
+            content=ft.Column(
+                expand=True,
+                spacing=SPACING["lg"],
+                controls=[
+                    self.header,
+                    ft.Container(
+                        expand=True,
+                        bgcolor = NEUTRALS[50],
+                        border_radius=RADIUS["lg"],
+                        padding=PADDING["lg"],
+                        content=self.list_view
+                    )
+                ]
+            )
+        )
+
         self.load_reports()
 
     def _on_search_change(self, value: str):
@@ -54,11 +54,8 @@ class BerandaView(ft.Container):
         self.load_reports()
 
     def _on_filter_click(self):
-        # show filter popup
         def apply_handler(selection=None):
-            # selection is a dict: {"status": [...], "category": [...], "time": [...]}
             if isinstance(selection, dict):
-                # pick first selected category/status if present (DAO currently expects single value)
                 cat = selection.get("category") or []
                 stat = selection.get("status") or []
                 self.filter_params = {}
@@ -67,7 +64,6 @@ class BerandaView(ft.Container):
                 if len(stat) > 0:
                     self.filter_params["status"] = stat[0].lower()
 
-            # close dialog and reload
             try:
                 self.page.dialog.open = False
                 self.page.update()
@@ -90,37 +86,49 @@ class BerandaView(ft.Container):
 
     def load_reports(self):
         try:
-            res = IssueReportListController.get_all_issue_reports(search=self.search, sort=self.sort, category=self.filter_params.get("category"), status=self.filter_params.get("status"))
+            res = IssueReportListController.get_all_issue_reports(
+                search=self.search,
+                sort=self.sort,
+                category=self.filter_params.get("category"),
+                status=self.filter_params.get("status")
+            )
 
-            # normalize different possible controller responses
             reports = []
             if isinstance(res, dict):
                 if res.get("ok"):
                     reports = res.get("issue_reports", [])
                 else:
-                    # fallback: try raw controller that returns IssueReport objects
                     try:
                         raw = IssueReportController.get_all_issue_reports()
                         reports = [ir.to_api_dict() for ir in raw]
-                    except Exception:
+                    except:
                         reports = []
             elif isinstance(res, list):
-                # could be list of IssueReport objects or dicts
                 if len(res) > 0 and hasattr(res[0], 'to_api_dict'):
                     reports = [ir.to_api_dict() for ir in res]
                 else:
                     reports = res
-            else:
-                reports = []
 
-            # no logging output here by design
-
-            # transform to expected keys for IssueReportListView
+            current_user = SessionController.get_user()
+            current_user_role = current_user.get_role() if current_user else "guest"
+            current_user_id = current_user.get_id() if current_user else None
+            current_user_profile_picture = ""
+            if current_user and hasattr(current_user, "get_image_path"):
+                current_user_profile_picture = current_user.get_image_path() or ""
+            
+            is_citizen = current_user_role in ("citizen", "warga")
+            # print(f"[BerandaView] user_role={current_user_role} user_id={current_user_id}")
             transformed = []
             for r in reports:
+                owner_id = r.get("user_id")
+                is_owner = bool(current_user_id and owner_id and str(owner_id) == str(current_user_id))
+                # print(f"[BerandaView] issue_id={r.get('id')} owner_id={owner_id} is_owner={is_owner} status={r.get('latest_status')}")
                 transformed.append({
+                    "id": r.get("id"),
                     "reporter": r.get("issue_reporter_name", "").split("_")[0],
+                    "reporter_id": owner_id,
                     "title": r.get("title", ""),
+                    "category": r.get("category", ""),
                     "description": r.get("description", ""),
                     "location": r.get("location", ""),
                     "date": (r.get("upload_time") or "")[:10],
@@ -131,72 +139,65 @@ class BerandaView(ft.Container):
                     "solution_down_vote_count": r.get("solution_down_vote_count", 0),
                     "current_user_support_voted": r.get("current_user_support_voted", 0),
                     "current_user_solution_vote_type": r.get("current_user_solution_vote_type", None),
-                    "status": r.get("latest_status", "")
+                    "status": r.get("latest_status", ""),
+                    "is_logged_in_user": is_citizen,
+                    "user_role": current_user_role,
+                    "is_owner": is_owner,
+                    "current_user_profile_picture": current_user_profile_picture,
+                    "current_user_id": current_user_id,
                 })
 
-            # create callbacks using closures
-            def make_support_cb(issue_id):
-                def cb():
-                    try:
-                        IssueReportListController.toggle_support_vote(issue_id)
-                        self.load_reports()
-                    except Exception:
+            def _handle_list_action(action_callable, label):
+                # print(f"[BerandaView] Executing {label}")
+                try:
+                    res = action_callable()
+                    if isinstance(res, dict) and not res.get("ok", True):
+                        raise Exception(res.get("message", "Aksi gagal diproses"))
+                    else:
                         pass
-                return cb
+                    self.load_reports()
+                except Exception as e:
+                    # print(f"[BerandaView] {label} failed: {e}")
+                    self._show_error(str(e))
+
+            def make_support_cb(issue_id):
+                return lambda: _handle_list_action(lambda: IssueReportListController.toggle_support_vote(issue_id), f"support issue {issue_id}")
 
             def make_solution_up_cb(issue_id):
-                def cb():
-                    try:
-                        IssueReportListController.up_vote_solution_vote(issue_id)
-                        self.load_reports()
-                    except Exception:
-                        pass
-                return cb
-
+                 return lambda: _handle_list_action(lambda: IssueReportListController.up_vote_solution_vote(issue_id), f"solution up issue {issue_id}")
+            
             def make_solution_down_cb(issue_id):
-                def cb():
-                    try:
-                        IssueReportListController.down_vote_solution_vote(issue_id)
-                        self.load_reports()
-                    except Exception:
-                        pass
-                return cb
-
-            # Because controllers expect issue_report_id, but IssueReportListView expects callbacks without args,
-            # we build per-item callbacks and assign when transforming list (attach id)
-            # Update transformed items to include callbacks
-            for idx, r in enumerate(reports):
-                iid = r.get("id")
-                transformed[idx]["on_support"] = make_support_cb(iid)
-                transformed[idx]["on_solution_up"] = make_solution_up_cb(iid)
-                transformed[idx]["on_solution_down"] = make_solution_down_cb(iid)
-
-            # prepare callbacks mapping passed to set_reports (these callbacks will be reused but item-level closures are embedded in report dict)
-            callbacks = {
-                "on_support": None,
-                "on_comment": None,
-                "on_solution_up": None,
-                "on_solution_down": None,
-            }
-
-            # IssueReportListView.set_reports expects callbacks dict; we will instead inject callbacks directly via report dict
-            # to keep compatibility, wrap each report's callback into a no-arg lambda when passing to IssueReportCard via set_reports
+                 return lambda: _handle_list_action(lambda: IssueReportListController.down_vote_solution_vote(issue_id), f"solution down issue {issue_id}")
+            
+            # Mapping callbacks ke data
             wrapped = []
             for tr in transformed:
+                iid = tr.get("id")
                 wrapped.append({
-                    **tr,
-                    "on_support": tr.get("on_support"),
-                    "on_solution_up": tr.get("on_solution_up"),
-                    "on_solution_down": tr.get("on_solution_down"),
+                     **tr,
+                     "on_support": make_support_cb(iid),
+                     "on_solution_up": make_solution_up_cb(iid),
+                     "on_solution_down": make_solution_down_cb(iid),
                 })
 
-            # Now set reports (IssueReportListView will pass callbacks if present)
-            self.list_view.set_reports(wrapped, callbacks={})
+            self.list_view.set_reports(wrapped, callbacks={}, on_detail_click=self._handle_detail_update)
+            
             try:
-                self.update()
-            except Exception:
-                pass
+                 self.update()
+            except:
+                 pass
 
-        except Exception:
-              # fallback: empty list
-              self.list_view.set_reports([], callbacks={})
+        except Exception as e:
+            #  print(f"Error loading reports: {e}")
+             self.list_view.set_reports([], callbacks={})
+
+    def _show_error(self, message):
+        self.page.snack_bar = ft.SnackBar(
+            content=ft.Text(message or "Terjadi kesalahan"),
+            bgcolor="red"
+        )
+        self.page.snack_bar.open = True
+        self.page.update()
+
+    def _handle_detail_update(self, *_):
+        self.load_reports()

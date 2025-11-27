@@ -4,7 +4,7 @@ from ..entities.issue_report import IssueReport
 class IssueReportDao(BaseDao):
 
     # create an issue_report
-    def create(self, issue_report : IssueReport):
+    def create(self, issue_report : IssueReport) -> IssueReport:
         issue_report.validate_create()
         record = issue_report.to_record()
         query = """
@@ -16,7 +16,15 @@ class IssueReportDao(BaseDao):
         try:
             self.execute(query, (record["user_id"], record["title"], record["description"], record["category"],
                         record["location"], record["upload_time"], record["image_path"],))
+            
+            new_id = self.cursor.lastrowid
+            
+            issue_report.set_id(new_id)
+            return issue_report
+
         except Exception as e:
+            # Print error agar terlihat di terminal jika ada masalah lain
+            print(f"[DAO ERROR] Failed to create issue report: {e}") 
             raise RuntimeError("Failed to create issue report")
         
     
@@ -448,6 +456,108 @@ class IssueReportDao(BaseDao):
             return [IssueReport(row) for row in rows]
         except Exception as e:
             raise RuntimeError("[MODEL ERROR] Failed to create IssueReport objects") from e
+
+    # --- Dashboard
+    def get_total_reports(self) -> int:
+        query = 'SELECT COUNT(*) AS cnt FROM "issue_reports"'
+        try:
+            row = self.fetch_one(query)
+            if not row:
+                return 0
+            # sqlite3.Row supports mapping access by key
+            return int(row["cnt"]) if row["cnt"] is not None else 0
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_total_reports failed") from e
+
+    def get_status_distribution(self) -> list[dict]:
+        query = """
+            SELECT ls.status AS status, COUNT(*) AS count
+            FROM (
+                SELECT st1.issue_report_id, st1.status
+                FROM "issue_report_statuses" st1
+                JOIN (
+                    SELECT issue_report_id, MAX(update_time) AS latest_update
+                    FROM "issue_report_statuses"
+                    GROUP BY issue_report_id
+                ) st2
+                ON st1.issue_report_id = st2.issue_report_id
+                AND st1.update_time = st2.latest_update
+            ) ls
+            JOIN "issue_reports" ir ON ir.id = ls.issue_report_id
+            GROUP BY ls.status
+        """
+        try:
+            rows = self.fetch_all(query)
+            return [{"status": r["status"], "count": int(r["count"])} for r in rows] if rows else []
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_status_distribution failed") from e
+
+    def get_category_distribution(self) -> list[dict]:
+        query = """
+            SELECT category, COUNT(*) AS count
+            FROM "issue_reports"
+            GROUP BY category
+            ORDER BY count DESC
+        """
+        try:
+            rows = self.fetch_all(query)
+            return [{"category": r["category"], "count": int(r["count"])} for r in rows] if rows else []
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_category_distribution failed") from e
+
+    def get_monthly_counts(self, year: int) -> list[dict]:
+        query = """
+            SELECT CAST(strftime('%m', upload_time) AS INTEGER) AS month, COUNT(*) AS count
+            FROM "issue_reports"
+            WHERE strftime('%Y', upload_time) = ?
+            GROUP BY month
+            ORDER BY month
+        """
+        try:
+            rows = self.fetch_all(query, (str(year),))
+            result = {r["month"]: int(r["count"]) for r in rows} if rows else {}
+            return [{"month": m, "count": result.get(m, 0)} for m in range(1, 13)]
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_monthly_counts failed") from e
+
+    def get_recent_reports(self, limit: int = 5) -> list[dict]:
+        query = """
+            SELECT
+                ir.id, ir.title, ir.upload_time,
+                u.name AS reporter_name,
+                ls.status AS latest_status
+            FROM "issue_reports" ir
+            LEFT JOIN "users" u ON u.id = ir.user_id
+            LEFT JOIN (
+                SELECT st1.issue_report_id, st1.status
+                FROM "issue_report_statuses" st1
+                JOIN (
+                    SELECT issue_report_id, MAX(update_time) AS latest_update
+                    FROM "issue_report_statuses"
+                    GROUP BY issue_report_id
+                ) st2
+                ON st1.issue_report_id = st2.issue_report_id
+                AND st1.update_time = st2.latest_update
+            ) ls ON ls.issue_report_id = ir.id
+            ORDER BY ir.upload_time DESC
+            LIMIT ?
+        """
+        try:
+            rows = self.fetch_all(query, (limit,))
+            if not rows:
+                return []
+            result = []
+            for r in rows:
+                result.append({
+                    "id": r["id"],
+                    "title": r["title"],
+                    "upload_time": r["upload_time"],
+                    "reporter_name": r["reporter_name"],
+                    "latest_status": r["latest_status"]
+                })
+            return result
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_recent_reports failed") from e
     
     def __auto_update_status_solusi_telah_diimplementasikan(self):
         """
@@ -517,57 +627,97 @@ class IssueReportDao(BaseDao):
         except Exception as e:
             raise RuntimeError ("[MODEL ERROR] Failed to auto-update issue statuses") from e
 
-    def get_all_with_filters(self, current_user_id: int, search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
+    def get_all_with_filters( self, current_user_id: int, search: str = None, sort: str = None, category: str = None, status: str = None) -> list[IssueReport]:
 
-        reports = self.get_all(current_user_id)
+        self.__auto_update_status_solusi_telah_diimplementasikan()
 
-        # apply search filter
-        def similarity_score(report, s):
-            score = 0
-            if report.get_title():
-                score += report.get_title().lower().count(s)
-            if report.get_description():
-                score += report.get_description().lower().count(s)
-            if report.get_location() and isinstance(report.get_location(), str):
-                score += report.get_location().lower().count(s)
-            if hasattr(report, 'get_reporter') and report.get_reporter():
-                score += report.get_reporter().lower().count(s)
-            if hasattr(report, 'get_upload_time') and report.get_upload_time():
-                score += 1 if s in str(report.get_upload_time()) else 0
-            return score
+        query = """
+        WITH base AS (
+            SELECT 
+                ir.*,
+                sv.vote_type AS current_user_solution_vote_type,
+                CASE WHEN sp.id IS NOT NULL THEN 1 ELSE 0 END AS current_user_support_voted,
+                ls.status AS latest_status,
+                ls.update_time AS latest_status_update_time,
+                u.name AS issue_reporter_name,
 
-        if search:
-            s = search.lower()
-            reports = [r for r in reports if similarity_score(r, s) > 0]
-            # sort by similarity score descending
-            reports.sort(key=lambda r: similarity_score(r, s), reverse=True)
+                (SELECT COUNT(*) FROM comments c WHERE c.issue_report_id = ir.id) AS comment_count,
+                (SELECT COUNT(*) FROM support_votes sv2 WHERE sv2.issue_report_id = ir.id) AS support_vote_count,
+                (SELECT COUNT(*) FROM solution_votes so1 WHERE so1.issue_report_id = ir.id AND so1.vote_type = 1) AS solution_up_vote_count,
+                (SELECT COUNT(*) FROM solution_votes so2 WHERE so2.issue_report_id = ir.id AND so2.vote_type = -1) AS solution_down_vote_count,
 
-        # apply category filter
-        if category:
-            cat = category.lower()
-            reports = [r for r in reports if r.get_category() and r.get_category().lower() == cat]
+                -- similarity score equivalent
+                (
+                    (CASE WHEN :search IS NOT NULL AND LOWER(ir.title) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND LOWER(ir.description) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND LOWER(ir.location) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND LOWER(u.name) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END) +
+                    (CASE WHEN :search IS NOT NULL AND strftime('%Y-%m-%d %H:%M:%S', ir.upload_time) LIKE '%' || LOWER(:search) || '%' THEN 1 ELSE 0 END)
+                ) AS similarity_score
 
-        # apply status filter
-        if status:
-            st = status.lower()
-            reports = [r for r in reports if r.get_latest_status() and r.get_latest_status().lower() == st]
+            FROM issue_reports ir
+            LEFT JOIN solution_votes sv
+                ON ir.id = sv.issue_report_id AND sv.user_id = :current_user_id
+            LEFT JOIN support_votes sp
+                ON ir.id = sp.issue_report_id AND sp.user_id = :current_user_id
+            LEFT JOIN users u
+                ON ir.user_id = u.id
+            LEFT JOIN (
+                SELECT st1.issue_report_id, st1.status, st1.update_time
+                FROM issue_report_statuses st1
+                JOIN (
+                    SELECT issue_report_id, MAX(update_time) AS latest_update
+                    FROM issue_report_statuses
+                    GROUP BY issue_report_id
+                ) st2
+                ON st1.issue_report_id = st2.issue_report_id
+                AND st1.update_time = st2.latest_update
+            ) ls ON ir.id = ls.issue_report_id
+        )
 
-        # apply sorting
-        if sort:
-            if sort == "Terpopuler":
-                reports.sort(key=lambda r: (r.get_support_vote_count() or 0), reverse=True)
-            elif sort == "Terbaru":
-                try:
-                    reports.sort(key=lambda r: r.get_upload_time() or 0, reverse=True)
-                except Exception:
-                    pass
-            elif sort == "Terlama":
-                try:
-                    reports.sort(key=lambda r: r.get_upload_time() or 0)
-                except Exception:
-                    pass
-            elif sort == "Paling Banyak Komentar":
-                reports.sort(key=lambda r: (r.get_comment_count() or 0), reverse=True)
+        SELECT *
+        FROM base
+        WHERE 
+            (:search IS NULL OR similarity_score > 0)
+            AND (:category IS NULL OR LOWER(category) = LOWER(:category))
+            AND (:status IS NULL OR LOWER(latest_status) = LOWER(:status))
 
-        return reports
+        ORDER BY
+            CASE WHEN :sort = 'Terpopuler'
+                THEN support_vote_count END DESC,
+            CASE WHEN :sort = 'Terbaru'
+                THEN upload_time END DESC,
+            CASE WHEN :sort = 'Terlama'
+                THEN upload_time END ASC,
+            CASE WHEN :sort = 'Paling Banyak Komentar'
+                THEN comment_count END DESC,
 
+            -- default ordering
+            CASE WHEN :sort IS NULL THEN
+                (
+                    (support_vote_count * 3) +
+                    (comment_count * 2) +
+                    (solution_up_vote_count * 4) -
+                    solution_down_vote_count +
+                    (strftime('%s','now') - strftime('%s', upload_time)) * -0.0001
+                )
+            END DESC;
+        """
+
+        params = {
+            "current_user_id": current_user_id,
+            "search": search,
+            "category": category,
+            "status": status,
+            "sort": sort
+        }
+
+        try:
+            rows = self.fetch_all(query, params)
+        except Exception as e:
+            raise RuntimeError("[DB ERROR] Failed to fetch filtered issue reports") from e
+
+        try:
+            return [IssueReport(row) for row in rows]
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] Failed to create IssueReport objects") from e

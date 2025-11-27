@@ -96,7 +96,7 @@ class AuthView(ft.Container):
                 # KIRI (Form Area)
                 ft.Container(
                     expand=5,
-                    padding=ft.padding.only(left=60, top=60, right=60, bottom=40), 
+                    padding=ft.padding.only(left=60, top=60, right=60, bottom=20), 
                     bgcolor=BASE["white"],
                     content=ft.Column(
                         controls=[
@@ -108,20 +108,18 @@ class AuthView(ft.Container):
                             ft.Container(
                                 content=content_widget,
                                 expand=True,
-                                alignment=ft.alignment.center_left 
+                                alignment=ft.alignment.center 
                             )
                         ]
                     )
                 ),
-                # KANAN (Gambar Hero Full)
                 ft.Container(
-                    expand=4,
+                    expand=3,
                     padding=0,
                     content=ft.Image(
-                        src="assets/logo/Auth-image.png",
+                        src="assets/logo/Auth_view.png",
                         fit=ft.ImageFit.COVER,
-                        width=float("inf"),
-                        height=float("inf")
+                        expand=True,
                     )
                 )
             ]
@@ -130,28 +128,23 @@ class AuthView(ft.Container):
     def _build_back_button(self, target_state):
         return ft.Container(
             ink=True,                    
-            padding=ft.padding.symmetric(
-                vertical=10, horizontal=4
-            ),                            
+            padding=ft.padding.symmetric(vertical=10, horizontal=4),                            
             on_click=lambda e: self.change_state(target_state),
             content=ft.Row(
                 spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
-                    ft.Icon(
-                        ft.Icons.REPLY,
-                        color=PRIMARY[500],
-                        size=20
-                    ),
+                    ft.Icon(ft.Icons.REPLY, color=SECONDARY[500], size=20),
                     ft.Text(
                         "Kembali",
-                        color=PRIMARY[500],
+                        color=SECONDARY[500],
                         weight=ft.FontWeight.W_600,
                         size=14
                     )
                 ]
             )
         )
+
     def _build_stepper_ui(self, current):
         steps = [
             {"id": 1, "label": "Masukkan NIK Anda"},
@@ -162,7 +155,7 @@ class AuthView(ft.Container):
         controls = []
         for step in steps:
             i = step["id"]
-            color = PRIMARY[500] if i <= current else NEUTRALS[300]
+            color = SECONDARY[500] if i <= current else NEUTRALS[300]
             
             step_indicator = ft.Column(
                 spacing=4,
@@ -189,24 +182,28 @@ class AuthView(ft.Container):
                     )
                 )
         
-        return ft.Row(controls=controls, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        return ft.Row(
+            controls=controls,
+            alignment=ft.MainAxisAlignment.CENTER,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER
+        )
 
     def landing_content(self):
         return ft.Column(
             spacing=24,
             scroll=ft.ScrollMode.AUTO,
             controls=[
-                ft.Text("Selamat Datang!", style=TEXT_STYLE["t1"], color=PRIMARY[900]), 
+                ft.Text("Selamat Datang!", style=TEXT_STYLE["t2"], color=PRIMARY[900]), 
                 ft.Text(
                     "Pilih peran Anda untuk mulai berkontribusi dalam mewujudkan lingkungan yang lebih baik.",
-                    style=TEXT_STYLE["p1"], color=NEUTRALS[500], width=450
+                    style=TEXT_STYLE["p2"], color=NEUTRALS[500], width=450
                 ),
                 ft.Column(
                     spacing=16,
                     controls=[
                         ButtonBox(text="Warga", width=450, radius=RADIUS["md"], on_click=lambda: self.change_state("login_citizen")),
                         ButtonBox(text="Pemerintah", width=450, radius=RADIUS["md"], on_click=lambda: self.change_state("login_govt")),
-                        ButtonBox(text="Sebagai Tamu", width=450, radius=RADIUS["md"], on_click=lambda: self.page.go("/issue_report_list")),
+                        ButtonBox(text="Sebagai Tamu", width=450, radius=RADIUS["md"], on_click=lambda: self.page.go("/beranda")),
                     ]
                 )
             ]
@@ -218,21 +215,21 @@ class AuthView(ft.Container):
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO,
             controls=[
                 ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
                 
-                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.nik_field,
                 
-                ft.Text("Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.pass_field,
 
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        ft.Row(spacing=8, controls=[ft.Checkbox(fill_color=PRIMARY[500]), ft.Text("Ingat saya", style=TEXT_STYLE["p3"], color=NEUTRALS[600])]),
-                        ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
+                        ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=ERROR[500], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
                     ]
                 ),
                 
@@ -243,7 +240,7 @@ class AuthView(ft.Container):
                     alignment=ft.MainAxisAlignment.CENTER,
                     controls=[
                         ft.Text("Tidak memiliki akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
-                        ft.TextButton(content=ft.Text("Buat Akun", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("register_1"))
+                        ft.TextButton(content=ft.Text("Buat Akun", style=TEXT_STYLE["p3"], color=ERROR[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("register_1"))
                     ]
                 ),
                 self._build_back_button("landing")
@@ -256,14 +253,15 @@ class AuthView(ft.Container):
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO, 
             controls=[
                 ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
                 
-                ft.Text("ID Pemerintah*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("ID Pemerintah*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.govt_id_field,
                 
-                ft.Text("Kata Sandi*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("Kata Sandi*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.pass_field,
 
                 ft.Container(height=10),
@@ -271,8 +269,6 @@ class AuthView(ft.Container):
                 self._build_back_button("landing")
             ]
         )
-        
-
     def register_content(self):
         step = int(self.current_view.split("_")[1])
         controls_list = []
@@ -284,35 +280,35 @@ class AuthView(ft.Container):
             self.reg_name = UniversalInputField(placeholder="Nama sesuai KTP", value=self.form_data["name"], filled=True)
             self.reg_nik = UniversalInputField(placeholder="Nomor Induk Kependudukan", value=self.form_data["nik"], filled=True)
             controls_list = [
-                ft.Text("Nama Lengkap*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_name,
-                ft.Text("NIK*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_nik
+                ft.Text("Nama Lengkap*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_name,
+                ft.Text("NIK*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_nik
             ]
             btn_action = lambda: self.handle_register_step_1()
         elif step == 2:
             self.reg_kk = UniversalInputField(placeholder="Nomor Kartu Keluarga", value=self.form_data["kk"], filled=True)
             self.reg_mother = UniversalInputField(placeholder="Sesuai Kartu Keluarga", value=self.form_data["mother_name"], filled=True)
             controls_list = [
-                ft.Text("Nomor KK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_kk,
-                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_mother
+                ft.Text("Nomor KK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_kk,
+                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_mother
             ]
             btn_action = lambda: self.handle_register_step_2_and_validate() 
         elif step == 3:
             self.reg_pass = UniversalInputField(placeholder="Minimal 8 karakter", password=True, can_reveal_password=True, filled=True)
             self.reg_confirm = UniversalInputField(placeholder="Ulangi kata sandi", password=True, can_reveal_password=True, filled=True)
             controls_list = [
-                ft.Text("Buat Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_pass,
-                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_confirm
+                ft.Text("Buat Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_pass,
+                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_confirm
             ]
             btn_text = "Buat Akun"
             btn_action = lambda: self.handle_register_final()
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO, 
             controls=[
                 ft.Text("Buat Akun", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Mari persiapkan akun Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
                 self._build_stepper_ui(step),
-                ft.Container(height=10),
                 ft.Column(spacing=10, controls=controls_list),
                 ft.Container(height=10),
                 ButtonBox(text=btn_text, width=450, radius=RADIUS["md"], on_click=btn_action),
@@ -320,7 +316,10 @@ class AuthView(ft.Container):
                     alignment=ft.MainAxisAlignment.CENTER,
                     controls=[
                         ft.Text("Sudah punya akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
-                        ft.TextButton(content=ft.Text("Masuk", style=TEXT_STYLE["p3"], color=PRIMARY[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("login_citizen"))
+                        ft.TextButton(
+                            content=ft.Text("Masuk", style=TEXT_STYLE["p3"], color=ERROR[500], weight=ft.FontWeight.BOLD),
+                            on_click=lambda e: self.change_state("login_citizen")
+                        )
                     ]
                 ),
                 self._build_back_button(back_target)
@@ -338,8 +337,8 @@ class AuthView(ft.Container):
             self.forgot_nik = UniversalInputField(placeholder="Nomor Induk Kependudukan", filled=True)
             self.forgot_mother = UniversalInputField(placeholder="Untuk verifikasi keamanan", filled=True)
             controls_list = [
-                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_nik,
-                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_mother
+                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_nik,
+                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_mother
             ]
             btn_action = lambda: self.handle_forgot_validate(None)
         elif step == 2:
@@ -348,13 +347,14 @@ class AuthView(ft.Container):
             self.forgot_pass = UniversalInputField(placeholder="Buat sandi baru", password=True, can_reveal_password=True, filled=True)
             self.forgot_confirm = UniversalInputField(placeholder="Ulangi sandi baru", password=True, can_reveal_password=True, filled=True)
             controls_list = [
-                ft.Text("Kata Sandi Baru", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_pass,
-                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_confirm
+                ft.Text("Kata Sandi Baru", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_pass,
+                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_confirm
             ]
             btn_action = lambda: self.handle_forgot_final(None)
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO, 
             controls=[
                 ft.Text("Lupa Kata Sandi" if step == 1 else "Ubah Kata Sandi", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Konfirmasi identitas Anda" if step == 1 else "Buat kata sandi baru", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
@@ -375,11 +375,57 @@ class AuthView(ft.Container):
         self.page.update()
 
     def handle_login_citizen(self, e):
+        self.nik_field.error_text = ""
+        self.pass_field.error_text = ""
+
+        has_error = False
+        if not self.nik_field.value:
+            self.nik_field.error_text = "NIK wajib diisi"
+            has_error = True
+        
+        if not self.pass_field.value:
+            self.pass_field.error_text = "Kata sandi wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         AuthenticationController.logout()
         res = AuthenticationController.login_as_citizen(self.nik_field.value, self.pass_field.value)
-        self._handle_auth_response(res)
+        
+        if res["ok"]:
+            # Jika Login Sukses
+            self._handle_auth_response(res)
+        else:
+            # Jika Login Gagal
+            msg = res["message"]            
+            if "belum diaktivasi" in msg:
+                self.nik_field.error_text = "Akun Belum Aktif. Silahkan Registrasi"
+                self.show_snack(msg, is_error=True)
+            elif "NIK atau Kata Sandi Salah" in msg:
+                 self.show_snack(msg, is_error=True)
+            else:
+                self.show_snack(msg, is_error=True)
+            
+            self.update()
 
     def handle_login_govt(self, e):
+        self.govt_id_field.error_text = ""
+        self.pass_field.error_text = ""
+        
+        has_error = False
+        
+        if not self.govt_id_field.value:
+            self.govt_id_field.error_text = "ID Pemerintah wajib diisi"
+            has_error = True
+            
+        if not self.pass_field.value:
+            self.pass_field.error_text = "Kata sandi wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         AuthenticationController.logout()
         res = AuthenticationController.login_as_government(self.govt_id_field.value, self.pass_field.value)
         self._handle_auth_response(res)
@@ -387,23 +433,63 @@ class AuthView(ft.Container):
     def _handle_auth_response(self, res):
         if res["ok"]:
             self.show_snack(res["message"])
-            # Routing logic - bisa disesuaikan dengan session user role jika perlu
             self.page.go("/beranda")
-           
         else:
             self.show_snack(res["message"], is_error=True)
 
     def handle_register_step_1(self):
+        self.reg_name.error_text = ""
+        self.reg_nik.error_text = ""
         self.form_data["name"] = self.reg_name.value
         self.form_data["nik"] = self.reg_nik.value
-        if not self.form_data["name"] or not self.form_data["nik"]:
-            self.show_snack("Semua field wajib diisi", True)
+        has_error = False
+
+        if not self.form_data["name"]:
+            self.reg_name.error_text = "Nama Lengkap wajib diisi"
+            has_error = True
+            
+        if not self.form_data["nik"]:
+            self.reg_nik.error_text = "NIK wajib diisi"
+            has_error = True
+        elif self.form_data["nik"].isdigit():
+            self.reg_nik.error_text = "NIK harus 16 digit angka"
+            has_error = True
+            
+        if has_error:
+            self.update()
             return
-        self.change_state("register_2")
+        res = AuthenticationController.check_registration_eligibility(
+            name=self.form_data["name"],
+            national_id=self.form_data["nik"]
+        )
+        if res["ok"]:
+            self.change_state("register_2")
+        else:
+            if "sudah terdaftar" in res["message"]:
+                 self.reg_nik.error_text = "NIK sudah terdaftar"
+                 self.show_snack(res["message"], is_error=True)
+            else:
+                 self.show_snack(res["message"], is_error=True)
+            
+            self.update()
 
     def handle_register_step_2_and_validate(self):
+        self.reg_kk.error_text = ""
+        self.reg_mother.error_text = ""
         self.form_data["kk"] = self.reg_kk.value
         self.form_data["mother_name"] = self.reg_mother.value
+        has_error = False
+        if not self.form_data["kk"]:
+            self.reg_kk.error_text = "Nomor KK wajib diisi"
+            has_error = True
+            
+        if not self.form_data["mother_name"]:
+            self.reg_mother.error_text = "Nama Ibu Kandung wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.validate_registration(
             name=self.form_data["name"],
             national_id=self.form_data["nik"],
@@ -417,6 +503,31 @@ class AuthView(ft.Container):
             self.show_snack(res["message"], True)
 
     def handle_register_final(self):
+        self.reg_pass.error_text = ""
+        self.reg_confirm.error_text = ""
+        
+        pass_val = self.reg_pass.value
+        confirm_val = self.reg_confirm.value
+        
+        has_error = False
+        
+        if not pass_val:
+            self.reg_pass.error_text = "Kata sandi wajib diisi"
+            has_error = True
+        elif len(pass_val) < 8:
+            self.reg_pass.error_text = "Minimal 8 karakter"
+            has_error = True
+            
+        if not confirm_val:
+            self.reg_confirm.error_text = "Konfirmasi wajib diisi"
+            has_error = True
+        elif pass_val != confirm_val:
+            self.reg_confirm.error_text = "Kata sandi tidak cocok"
+            has_error = True
+        
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.update_password_after_registration_validation(
             self.reg_pass.value, 
             self.reg_confirm.value
@@ -428,6 +539,22 @@ class AuthView(ft.Container):
             self.show_snack(res["message"], True)
 
     def handle_forgot_validate(self, e):
+        self.forgot_nik.error_text = ""
+        self.forgot_mother.error_text = ""
+        
+        has_error = False
+        
+        if not self.forgot_nik.value:
+            self.forgot_nik.error_text = "NIK wajib diisi"
+            has_error = True
+            
+        if not self.forgot_mother.value:
+            self.forgot_mother.error_text = "Nama Ibu Kandung wajib diisi"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.validate_forget_password(
             self.forgot_nik.value,
             self.forgot_mother.value
@@ -438,6 +565,31 @@ class AuthView(ft.Container):
             self.show_snack(res["message"], True)
 
     def handle_forgot_final(self, e):
+        self.forgot_pass.error_text = ""
+        self.forgot_confirm.error_text = ""
+        
+        pass_val = self.forgot_pass.value
+        confirm_val = self.forgot_confirm.value
+        
+        has_error = False
+        
+        if not pass_val:
+            self.forgot_pass.error_text = "Kata sandi baru wajib diisi"
+            has_error = True
+        elif len(pass_val) < 8:
+            self.forgot_pass.error_text = "Minimal 8 karakter"
+            has_error = True
+            
+        if not confirm_val:
+            self.forgot_confirm.error_text = "Konfirmasi wajib diisi"
+            has_error = True
+        elif pass_val != confirm_val:
+            self.forgot_confirm.error_text = "Kata sandi tidak cocok"
+            has_error = True
+            
+        if has_error:
+            self.update()
+            return
         res = AuthenticationController.update_password_from_forget_password(
             self.forgot_pass.value,
             self.forgot_confirm.value

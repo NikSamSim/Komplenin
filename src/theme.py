@@ -212,19 +212,19 @@ SHADOWS = {
         spread_radius=0,
         blur_radius=3,
         color=ft.Colors.with_opacity(0.10, BASE["black"]),
-        offset=ft.Offset(0, 1),
+        offset=ft.Offset(3, 3), 
     ),
     "elevation_2": ft.BoxShadow(
         spread_radius=0,
-        blur_radius=3,
+        blur_radius=6,
         color=ft.Colors.with_opacity(0.12, BASE["black"]),
-        offset=ft.Offset(0, 4),
+        offset=ft.Offset(6, 6),  
     ),
     "elevation_3": ft.BoxShadow(
         spread_radius=0,
         blur_radius=16,
         color=ft.Colors.with_opacity(0.14, BASE["black"]),
-        offset=ft.Offset(0, 8),
+        offset=ft.Offset(10, 10),  
     ),
 }
 
