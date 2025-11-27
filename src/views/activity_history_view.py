@@ -1,5 +1,5 @@
 import flet as ft
-from views.components.header import HeaderWithSearch
+from views.components.header import HeaderProfileOnly
 from views.components.issue_report_list_view import IssueReportListView
 from views.components.issue_report_detail_view import open_detail_dialog  
 from controllers.activity_history_controller import ActivityHistoryController
@@ -16,16 +16,13 @@ class ActivityHistoryView(ft.Container):
         self.current_user = SessionController.get_user()        
     
         # --- HEADER ---
-        self.header = HeaderWithSearch(
-            page=page,
-            on_search=self._on_search,
-            on_sort=None,
-            on_filter=None 
+        self.header = HeaderProfileOnly(
+            page=page
         )
 
-        self.list_view_my_reports = IssueReportListView(page, [])
-        self.list_view_support = IssueReportListView(page, [])
-        self.list_view_solution = IssueReportListView(page, [])
+        self.list_view_my_reports = IssueReportListView(page, [], on_detail_click=self._handle_detail_update)
+        self.list_view_support = IssueReportListView(page, [], on_detail_click=self._handle_detail_update)
+        self.list_view_solution = IssueReportListView(page, [], on_detail_click=self._handle_detail_update)
         
         self.list_view_comments = ft.ListView(
             expand=True,
@@ -36,8 +33,8 @@ class ActivityHistoryView(ft.Container):
         self.tabs = ft.Tabs(
             selected_index=0,
             animation_duration=300,
-            indicator_color=PRIMARY[500],
-            label_color=PRIMARY[600],
+            indicator_color=SECONDARY[500],
+            label_color=SECONDARY[500],
             unselected_label_color=NEUTRALS[400],
             divider_color="transparent",
             on_change=self._on_tab_change,
@@ -68,8 +65,8 @@ class ActivityHistoryView(ft.Container):
         # Layout
         self.content = ft.Container(
             expand=True,
-            bgcolor=NEUTRALS[50],
-            padding=ft.padding.all(SPACING['lg']),
+            bgcolor="white",
+            padding=ft.padding.only(left = SPACING['md']),
             content=ft.Column(
                 expand=True,
                 spacing=SPACING["lg"],
@@ -84,10 +81,9 @@ class ActivityHistoryView(ft.Container):
                     ),
                     ft.Container(
                         expand=True,
-                        bgcolor=BASE["white"],
+                        bgcolor=NEUTRALS[50],
                         border_radius=RADIUS["lg"],
                         padding=PADDING["lg"],
-                        shadow=SHADOWS["elevation_1"],
                         content=self.tabs
                     )
                 ]
@@ -95,29 +91,33 @@ class ActivityHistoryView(ft.Container):
         )
         self._load_my_reports()
 
-    def _on_search(self, query):
-        print(f"Searching in History: {query}")
-
     def _on_tab_change(self, e):
-        idx = e.control.selected_index
+        self._reload_current_tab()
+
+    def _handle_detail_update(self, *_):
+        self._reload_current_tab()
+
+    def _reload_current_tab(self):
+        idx = self.tabs.selected_index
         if idx == 0: self._load_my_reports()
         elif idx == 1: self._load_comments()
         elif idx == 2: self._load_support_votes()
         elif idx == 3: self._load_solution_votes()
+        self.update()
 
-    def _delete_comment(self, comment_id):
+    def _handle_list_action(self, action_callable):
         try:
-            res = ActivityHistoryController.remove_comment(comment_id)
-            if res.get("ok"):
-                self.page.snack_bar = ft.SnackBar(ft.Text("Komentar berhasil dihapus"), bgcolor=SUCCESS[500])
-                self.page.snack_bar.open = True
-                self.page.update()
-                self._load_comments() 
-            else: raise Exception(res.get("message"))
+            res = action_callable()
+            if isinstance(res, dict) and not res.get("ok", True):
+                raise Exception(res.get("message", "Aksi gagal"))
+            self._reload_current_tab()
         except Exception as e:
             self.page.snack_bar = ft.SnackBar(ft.Text(f"Gagal: {str(e)}"), bgcolor=ERROR[500])
             self.page.snack_bar.open = True
             self.page.update()
+
+    def _delete_comment(self, comment_id):
+        self._handle_list_action(lambda: ActivityHistoryController.remove_comment(comment_id))
 
     def _open_report_dialog(self, report_id):
          if not report_id: return
@@ -147,11 +147,16 @@ class ActivityHistoryView(ft.Container):
                 "current_user_id": current_user_id,
                 "comments": None 
             }
-            open_detail_dialog(self.page, report_data)
+            open_detail_dialog(self.page, report_data, self._handle_detail_update)
          except Exception as e:
             print(e)
 
     def _transform_data(self, raw_reports):
+        current_user = SessionController.get_user()
+        current_user_role = current_user.get_role() if current_user else "guest"
+        current_user_id = current_user.get_id() if current_user else None
+        current_user_profile_picture = current_user.get_image_path() if (current_user and hasattr(current_user, "get_image_path")) else ""
+
         transformed = []
         for r in raw_reports:
             item = r if isinstance(r, dict) else r.to_api_dict()
@@ -171,51 +176,73 @@ class ActivityHistoryView(ft.Container):
                 "solution_down_vote_count": item.get("solution_down_vote_count", 0),
                 "current_user_support_voted": item.get("current_user_support_voted", 0),
                 "current_user_solution_vote_type": item.get("current_user_solution_vote_type", None),
-                "status": item.get("latest_status", {}).get("status") if isinstance(item.get("latest_status"), dict) else item.get("latest_status", ""),
+                "status": item.get("latest_status", {}).get("status") if isinstance(item.get("latest_status"), dict) else item.get("latest_status", ""),                
                 "is_logged_in_user": True,
                 "is_owner": True,
+                "user_role": current_user_role,
+                "current_user_id": current_user_id,
+                "current_user_profile_picture": current_user_profile_picture,
             })
+
+        def make_support_cb(iid):
+            return lambda: self._handle_list_action(lambda: ActivityHistoryController.toggle_support_vote(iid))
+            
+        def make_sol_up_cb(iid):
+            return lambda: self._handle_list_action(lambda: ActivityHistoryController.up_vote_solution_vote(iid))
+
+        def make_sol_down_cb(iid):
+            return lambda: self._handle_list_action(lambda: ActivityHistoryController.down_vote_solution_vote(iid))
+
         wrapped = []
         for tr in transformed:
             iid = tr.get("id")
             wrapped.append({
                 **tr,
-                "on_support": lambda i=iid: self._refresh_after_action(lambda: ActivityHistoryController.toggle_support_vote(i)),
-                "on_solution_up": lambda i=iid: self._refresh_after_action(lambda: ActivityHistoryController.up_vote_solution_vote(i)),
-                "on_solution_down": lambda i=iid: self._refresh_after_action(lambda: ActivityHistoryController.down_vote_solution_vote(i)),
+                "on_support": make_support_cb(iid),
+                "on_solution_up": make_sol_up_cb(iid),
+                "on_solution_down": make_sol_down_cb(iid),
             })
+        
         return wrapped
-
-    def _refresh_after_action(self, action_func):
-        action_func()
-        self._on_tab_change(ft.Control(selected_index=self.tabs.selected_index))
 
     def _load_my_reports(self):
         try:
             res = ActivityHistoryController.activity_history_by_uploaded_issue_reports_by_current_user()
-            data = self._transform_data(res.get("issue_reports", [])) if res.get("ok") else []
-            self.list_view_my_reports.set_reports(data, callbacks={})
-        except: self.list_view_my_reports.set_reports([], callbacks={})
+            data = []
+            if res.get("ok"):
+                data = self._transform_data(res.get("issue_reports", []))
+            self.list_view_my_reports.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
+        except Exception:
+            self.list_view_my_reports.set_reports([], callbacks={})
 
     def _load_support_votes(self):
         try:
             res = ActivityHistoryController.activity_history_by_support_voted_issue_reports_by_current_user()
-            data = self._transform_data(res.get("issue_reports", [])) if res.get("ok") else []
-            self.list_view_support.set_reports(data, callbacks={})
-        except: self.list_view_support.set_reports([], callbacks={})
+            data = []
+            if res.get("ok"):
+                data = self._transform_data(res.get("issue_reports", []))
+            self.list_view_support.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
+        except Exception: 
+            self.list_view_support.set_reports([], callbacks={})
 
     def _load_solution_votes(self):
         try:
             res = ActivityHistoryController.activity_history_by_solution_voted_by_current_user()
-            data = self._transform_data(res.get("issue_reports", [])) if res.get("ok") else []
-            self.list_view_solution.set_reports(data, callbacks={})
-        except: self.list_view_solution.set_reports([], callbacks={})
+            data = []
+            if res.get("ok"):
+                data = self._transform_data(res.get("issue_reports", []))
+            self.list_view_solution.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
+        except Exception: 
+            self.list_view_solution.set_reports([], callbacks={})
 
     def _load_comments(self):
         self.list_view_comments.controls.clear()
         try:
             comments = CommentController.get_all_comment_by_current_user()
-            if not comments: self._show_empty_comments()
+            if not comments: 
+                self.list_view_comments.controls.append(
+                    ft.Container(alignment=ft.alignment.center, padding=20, content=ft.Text("Belum ada komentar", color=NEUTRALS[400]))
+                )            
             else:
                 user_name = self.current_user.get_name() if self.current_user else "Pengguna"
                 for com in comments:
@@ -226,7 +253,7 @@ class ActivityHistoryView(ft.Container):
                     except: pass
                     self.list_view_comments.controls.append(self._build_comment_card(com, user_name, report_title))
             self.list_view_comments.update()
-        except:
+        except Exception as e:
              self.list_view_comments.update()
 
     def _build_comment_card(self, comment, user_name, report_title):
@@ -240,17 +267,21 @@ class ActivityHistoryView(ft.Container):
                 controls=[
                     ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
                             ft.Row(spacing=10, controls=[
-                                    ft.CircleAvatar(foreground_image_src="assets/images/default_profile.png", radius=16, bgcolor=PRIMARY[100], content=ft.Icon(ft.Icons.PERSON, size=16, color=PRIMARY[600])),
+                                    ft.CircleAvatar(foreground_image_src="assets/images/default_profile.png", radius=16, bgcolor=PRIMARY[100], content=ft.Icon(ft.Icons.PERSON, size=16, color=SECONDARY[500])),
                                     ft.Text(user_name, style=TEXT_STYLE["t6"], color=NEUTRALS[800])
                             ]),
-                            ft.IconButton(icon=ft.Icons.DELETE_OUTLINED, icon_color=ERROR[500], tooltip="Hapus", icon_size=20, on_click=lambda e: self._delete_comment(comment.get_id()))
+                            ft.IconButton(
+                                icon=ft.Icons.DELETE_OUTLINED, 
+                                icon_color=ERROR[500], 
+                                tooltip="Hapus", 
+                                icon_size=20, on_click=lambda e: self._delete_comment(comment.get_id()))
                     ]),
                     ft.Divider(height=1, color=NEUTRALS[100]),
-                    ft.Text(f"Mengomentari: {report_title}", size=12, color=PRIMARY[600], weight=ft.FontWeight.BOLD),
+                    ft.Text(f"Mengomentari: {report_title}", size=12, color=SECONDARY[500], weight=ft.FontWeight.BOLD),
                     ft.Text(comment.get_content(), style=TEXT_STYLE["p3"], color=NEUTRALS[600]),
                     ft.Row(alignment=ft.MainAxisAlignment.END, controls=[
                             ft.Text(str(comment.get_upload_time())[:16], size=10, color=NEUTRALS[400]),
-                            ft.TextButton("Lihat Detail", style=ft.ButtonStyle(color=PRIMARY[500]), icon=ft.Icons.ARROW_FORWARD, icon_color=PRIMARY[500], on_click=lambda e: self._open_report_dialog(comment.get_issue_report_id()))
+                            ft.TextButton("Lihat Detail", style=ft.ButtonStyle(color=SECONDARY[500]), icon=ft.Icons.ARROW_FORWARD, icon_color=SECONDARY[500], on_click=lambda e: self._open_report_dialog(comment.get_issue_report_id()))
                     ])
                 ]
             )

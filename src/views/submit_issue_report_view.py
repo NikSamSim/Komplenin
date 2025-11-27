@@ -1,6 +1,6 @@
 import flet as ft
 import os
-from theme import SPACING, TEXT_STYLE, NEUTRALS, PRIMARY, RADIUS, PADDING, ERROR
+from theme import SPACING, TEXT_STYLE, NEUTRALS, PRIMARY, RADIUS, PADDING, ERROR, SECONDARY
 from controllers.issue_report_controller import IssueReportController
 from views.components.header import HeaderProfileOnly
 
@@ -27,7 +27,7 @@ class SubmitIssueReportView(ft.Container):
             color=NEUTRALS[900],
             border_radius=RADIUS["sm"],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            bgcolor="white",
             border_color=NEUTRALS[300]
         )
         self.title_field = ft.Column(
@@ -46,7 +46,8 @@ class SubmitIssueReportView(ft.Container):
             options=[ft.dropdown.Option(k) for k in IssueReportController.issue_report_category_options()],
             color=NEUTRALS[900],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            fill_color="white",
+            bgcolor="white",
             border_color=NEUTRALS[300],
             border_radius=RADIUS["sm"],
             expand=True
@@ -69,7 +70,7 @@ class SubmitIssueReportView(ft.Container):
             min_lines=6,
             border_radius=RADIUS["sm"],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            bgcolor="white",
             border_color=NEUTRALS[300]
         )
         self.description_field = ft.Column(
@@ -88,7 +89,7 @@ class SubmitIssueReportView(ft.Container):
             color=NEUTRALS[900],
             border_radius=RADIUS["sm"],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            bgcolor="white",
             border_color=NEUTRALS[300]
         )
         self.location_field = ft.Column(
@@ -118,7 +119,7 @@ class SubmitIssueReportView(ft.Container):
                 padding=20,
                 border=ft.border.all(2, NEUTRALS[300]),
                 border_radius=RADIUS["sm"],
-                bgcolor=NEUTRALS[50],
+                bgcolor="white",
                 width=420,
                 height=240
             )
@@ -131,7 +132,7 @@ class SubmitIssueReportView(ft.Container):
             style=ft.ButtonStyle(
                 shape=ft.RoundedRectangleBorder(radius=RADIUS["sm"]),
                 color="#FFFFFF",
-                bgcolor=PRIMARY[500],
+                bgcolor=SECONDARY[500],
                 padding=15
             ),
             on_click=self._on_submit,
@@ -164,7 +165,7 @@ class SubmitIssueReportView(ft.Container):
                                     elevation=0,
                                     content=ft.Container(
                                         padding=PADDING["xl"],
-                                        bgcolor=NEUTRALS[100],
+                                        bgcolor=NEUTRALS[50],
                                         border_radius=RADIUS["md"],
                                         content=ft.Column(
                                             spacing=20,
@@ -191,7 +192,7 @@ class SubmitIssueReportView(ft.Container):
                                     elevation=0,
                                     content=ft.Container(
                                         padding=PADDING["xl"],
-                                        bgcolor=NEUTRALS[100],
+                                        bgcolor=NEUTRALS[50],
                                         border_radius=RADIUS["md"],
                                         content=ft.Column(
                                             spacing=16,
@@ -239,7 +240,7 @@ class SubmitIssueReportView(ft.Container):
                 controls=[
                     ft.Icon(ft.Icons.CLOUD_UPLOAD, size=48, color=PRIMARY[400]),
                     ft.Text("Seret file Anda atau", style=TEXT_STYLE["p3"], color=NEUTRALS[700]),
-                    ft.Text("Telusuri", style=TEXT_STYLE["p3"], color=PRIMARY[500]),
+                    ft.Text("Telusuri", style=TEXT_STYLE["p3"], color=SECONDARY[500]),
                     ft.Text("File maksimal 10 MB, hanya JPG/PNG", style=TEXT_STYLE["p4"], color=NEUTRALS[600])
                 ]
             )
@@ -304,6 +305,7 @@ class SubmitIssueReportView(ft.Container):
 
     # --- SUBMIT FORM ---
     def _on_submit(self, e):
+        print("Submitting issue report...")
         if self.is_submitting:
             return
         ok, msg = self._validate_form()
@@ -323,6 +325,7 @@ class SubmitIssueReportView(ft.Container):
                 self.selected_file_path
             )
             if isinstance(res, dict) and res.get("ok"):
+                print("Issue report submitted successfully")
                 self._show_snack("Laporan berhasil dikirim")
                 self.title_input.value = ""
                 self.category_input.value = None
@@ -330,8 +333,10 @@ class SubmitIssueReportView(ft.Container):
                 self.location_input.value = ""
                 self._on_remove_file()
             else:
+                print("Failed to submit issue report:", res)
                 self._show_snack(res.get("message", "Gagal mengirim laporan"), negative=True)
         except Exception as ex:
+            print("Error submitting issue report:", ex)
             self._show_snack(f"Gagal mengirim laporan: {ex}", negative=True)
         self.is_submitting = False
         self.submit_btn.disabled = False

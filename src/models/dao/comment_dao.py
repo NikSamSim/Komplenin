@@ -36,7 +36,10 @@ class CommentDao(BaseDao):
                 WHERE  "id" = ?
                 """
         try:
-            self.execute(query, (comment_id,))
+            row = self.fetch_one(query, (comment_id,))
+            if row:
+                return Comment(row)
+            return None
         except Exception as e:
             raise RuntimeError("Failed to get comment") from e
 
@@ -50,6 +53,7 @@ class CommentDao(BaseDao):
                 LEFT JOIN   "users"
                             ON "comments"."user_id" = "users"."id"
                 WHERE "comments"."issue_report_id" = ?
+                ORDER BY "comments"."upload_time" DESC
                 """
         try:
             rows = self.fetch_all(query, (issue_report_id,))
@@ -71,6 +75,7 @@ class CommentDao(BaseDao):
                 LEFT JOIN   "users"
                             ON "comments"."user_id" = "users"."id"
                 WHERE "comments"."user_id" = ?
+                ORDER BY "comments"."upload_time" DESC
                 """
         try:
             rows = self.fetch_all(query, (current_user_id,))

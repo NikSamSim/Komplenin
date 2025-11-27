@@ -39,7 +39,8 @@ class ButtonBox(ft.Container):
         text_control = ft.Text(
             text,
             color=self.icon_text_color,
-            weight=ft.FontWeight.W_500
+            weight=ft.FontWeight.W_500,
+            size=16
         )
 
         # ICONS 

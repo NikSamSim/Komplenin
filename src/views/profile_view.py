@@ -1,5 +1,5 @@
 import flet as ft
-from theme import NEUTRALS, PRIMARY, SPACING, TEXT_STYLE, RADIUS, SHADOWS
+from theme import NEUTRALS, PRIMARY, SPACING, TEXT_STYLE, RADIUS, SHADOWS, SECONDARY
 from views.components.button_box import ButtonBox
 from controllers.session_controller import SessionController
 from controllers.authentication_controller import AuthenticationController 
@@ -91,7 +91,7 @@ class ProfileView(ft.Container):
 
         edit_button = ft.IconButton(
             icon=ft.Icons.EDIT_ROUNDED,
-            icon_color=PRIMARY[500],
+            icon_color=SECONDARY[500],
             on_click=lambda _: self.file_picker.pick_files(allow_multiple=False, allowed_extensions=["jpg", "png", "jpeg"]),
             tooltip="Ganti Foto Profil",
         )
