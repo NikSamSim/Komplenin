@@ -105,12 +105,6 @@ def detail_laporan(
         ft.Row(
             spacing=12,
             controls=[
-                ft.FilledButton(
-                    "Ubah Laporan",
-                    icon=ft.Icons.EDIT_ROUNDED,
-                    disabled=on_edit_click is None,
-                    on_click=on_edit_click,
-                ),
                 ft.OutlinedButton(
                     "Hapus",
                     icon=ft.Icons.DELETE_OUTLINE,
