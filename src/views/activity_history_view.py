@@ -244,19 +244,44 @@ class ActivityHistoryView(ft.Container):
                     ft.Container(alignment=ft.alignment.center, padding=20, content=ft.Text("Belum ada komentar", color=NEUTRALS[400]))
                 )            
             else:
-                user_name = self.current_user.get_name() if self.current_user else "Pengguna"
                 for com in comments:
                     report_title = f"Laporan #{com.get_issue_report_id()}"
                     try:
                         ir = IssueReportController.get_issue_report_detail(com.get_issue_report_id())
                         if ir: report_title = ir.get_title()
                     except: pass
-                    self.list_view_comments.controls.append(self._build_comment_card(com, user_name, report_title))
+                    # Get sender name and profile picture from comment object
+                    sender_name = com.get_sender_name() or "Pengguna"
+                    sender_pp = com.get_sender_profile_picture()
+                    self.list_view_comments.controls.append(self._build_comment_card(com, sender_name, sender_pp, report_title))
             self.list_view_comments.update()
         except Exception as e:
              self.list_view_comments.update()
 
-    def _build_comment_card(self, comment, user_name, report_title):
+    def _build_comment_card(self, comment, user_name, user_profile_picture, report_title):
+        # PROFILE PICTURE - sama seperti di komentar_detail.py (bulat kecil)
+        profile_pic = ft.Container(
+            content=(
+                ft.Image(
+                    src=user_profile_picture,
+                    width=36,
+                    height=36,
+                    border_radius=9999,
+                    fit=ft.ImageFit.COVER,
+                )
+                if user_profile_picture
+                else ft.Icon(
+                    ft.Icons.ACCOUNT_CIRCLE,
+                    size=36,
+                    color=NEUTRALS[400],
+                )
+            ),
+            width=36,
+            height=36,
+            border_radius=9999,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+        )
+        
         return ft.Container(
             padding=PADDING["lg"],
             border=ft.border.all(1, NEUTRALS[200]),
@@ -267,7 +292,7 @@ class ActivityHistoryView(ft.Container):
                 controls=[
                     ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
                             ft.Row(spacing=10, controls=[
-                                    ft.CircleAvatar(foreground_image_src="assets/images/default_profile.png", radius=16, bgcolor=PRIMARY[100], content=ft.Icon(ft.Icons.PERSON, size=16, color=SECONDARY[500])),
+                                    profile_pic,
                                     ft.Text(user_name, style=TEXT_STYLE["t6"], color=NEUTRALS[800])
                             ]),
                             ft.IconButton(
