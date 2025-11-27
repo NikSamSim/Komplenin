@@ -215,6 +215,7 @@ class AuthView(ft.Container):
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO,
             controls=[
                 ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
@@ -252,6 +253,7 @@ class AuthView(ft.Container):
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO, 
             controls=[
                 ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
@@ -302,6 +304,7 @@ class AuthView(ft.Container):
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO, 
             controls=[
                 ft.Text("Buat Akun", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Mari persiapkan akun Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
@@ -351,6 +354,7 @@ class AuthView(ft.Container):
 
         return ft.Column(
             spacing=16, width=450,
+            scroll=ft.ScrollMode.AUTO, 
             controls=[
                 ft.Text("Lupa Kata Sandi" if step == 1 else "Ubah Kata Sandi", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Konfirmasi identitas Anda" if step == 1 else "Buat kata sandi baru", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
