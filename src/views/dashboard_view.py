@@ -13,13 +13,9 @@ class DashboardView(ft.Container):
         self.padding = 0
         self.bgcolor = NEUTRALS[50]
 
-        # Header
         self.header = HeaderProfileOnly(page=page)
 
-        # Main content area — scrollable column
         self.controls_area = ft.Column(spacing=SPACING["md"], expand=False)
-        
-        # Wrap in scrollable container
         scrollable_content = ft.Column(
             expand=True,
             scroll=ft.ScrollMode.AUTO,
@@ -29,7 +25,6 @@ class DashboardView(ft.Container):
             ]
         )
 
-        # Build layout
         self.content = ft.Column(
             expand=True,
             spacing=0,
@@ -57,7 +52,7 @@ class DashboardView(ft.Container):
                 pass
             return
         except Exception as e:
-            print(f"[DASHBOARD ERROR] {e}")
+            # print(f"[DASHBOARD ERROR] {e}")
             import traceback
             traceback.print_exc()
             self.controls_area.controls = [ft.Text(f"Gagal memuat data dashboard: {str(e)}", color=ERROR[500])]
@@ -67,7 +62,6 @@ class DashboardView(ft.Container):
                 print(f"[UPDATE ERROR] {err}")
             return
 
-        # === TOP STATS CARDS ===
         status_dist = data.get("status_distribution", [])
         total_reports = data.get("total_reports", 0)
         
@@ -171,7 +165,6 @@ class DashboardView(ft.Container):
             )
             month_bars.append(bar_col)
         
-        # Tabs for chart filtering
         chart_tabs = ft.Row(
             spacing=SPACING["md"],
             controls=[
@@ -396,7 +389,6 @@ class DashboardView(ft.Container):
             ])
         )
 
-        # === ASSEMBLE ALL ===
         self.controls_area.controls = [
             ft.Container(height=4),
             stats_row,

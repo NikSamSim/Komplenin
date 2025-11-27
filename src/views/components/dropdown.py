@@ -21,7 +21,6 @@ def StyledDropdown(
 ):
     options = options or []
 
-    # Build dropdown options with styled text
     def get_options():
         opts = []
         for opt in options:

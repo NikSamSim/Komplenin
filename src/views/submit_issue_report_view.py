@@ -25,10 +25,8 @@ class SubmitIssueReportView(ft.Container):
             content=ft.Container(),
         )
 
-        # --- HEADER ---
         self.header = HeaderProfileOnly(page)
 
-        # --- INPUT FIELDS ---
         self.title_input = ft.TextField(
             hint_text="Masukkan judul laporan",
             color=NEUTRALS[900],
@@ -110,7 +108,6 @@ class SubmitIssueReportView(ft.Container):
             ]
         )
 
-        # --- FILE PICKER ---
         self.file_picker = ft.FilePicker(on_result=self._on_file_picker_result)
 
         self.upload_inner_content = ft.Container(
@@ -132,7 +129,6 @@ class SubmitIssueReportView(ft.Container):
             )
         )
 
-        # --- SUBMIT BUTTON ---
         self.submit_btn = ft.ElevatedButton(
             "Kirim",
             icon=ft.Icons.SEND,
@@ -147,7 +143,6 @@ class SubmitIssueReportView(ft.Container):
             height=48
         )
 
-        # --- MAIN LAYOUT ---
         self.content = ft.Container(
             padding=0,
             expand=True,
@@ -252,7 +247,6 @@ class SubmitIssueReportView(ft.Container):
         except Exception:
             pass
 
-    # --- PLACEHOLDER UPLOAD ---
     def _build_upload_placeholder(self):
         if not self.selected_file_path:
             return ft.Column(
@@ -282,7 +276,6 @@ class SubmitIssueReportView(ft.Container):
                 ]
             )
 
-    # --- FILE PICKER RESULT ---
     def _on_file_picker_result(self, e):
         try:
             if not e.files:
@@ -304,13 +297,11 @@ class SubmitIssueReportView(ft.Container):
         except Exception as ex:
             self._show_failure_popup(f"Gagal memilih file: {ex}")
 
-    # --- REMOVE FILE ---
     def _on_remove_file(self, e=None):
         self.selected_file_path = None
         self.upload_inner_content.content = self._build_upload_placeholder()
         self.update()
 
-    # --- VALIDATE FORM ---
     def _validate_form(self):
         if not self.title_input.value.strip():
             return False, "Judul laporan harus diisi"
@@ -324,9 +315,8 @@ class SubmitIssueReportView(ft.Container):
             return False, "Silakan unggah bukti laporan"
         return True, None
 
-    # --- SUBMIT FORM ---
     def _on_submit(self, e):
-        print("Submitting issue report...")
+        # print("Submitting issue report...")
         if self.is_submitting:
             return
         ok, msg = self._validate_form()
@@ -346,7 +336,7 @@ class SubmitIssueReportView(ft.Container):
                 self.selected_file_path
             )
             if isinstance(res, dict) and res.get("ok"):
-                print("Issue report submitted successfully")
+                # print("Issue report submitted successfully")
                 self._show_success_popup()
                 self.title_input.value = ""
                 self.category_input.value = None
@@ -401,6 +391,5 @@ class SubmitIssueReportView(ft.Container):
         )
         self._open_dialog(content)
 
-    # --- BUILD ---
     def build(self):
         return self.content_container

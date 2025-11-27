@@ -28,7 +28,6 @@ def komentar_card(
 ):
     """Comment card component with profile pic, name, comment, date"""
     
-    # PROFILE PICTURE
     profile_pic = ft.Container(
         content=(
             ft.Image(
@@ -59,7 +58,6 @@ def komentar_card(
         content=ft.Column(
             spacing=15,
             controls=[
-                # HEADER: Profile pic and name
                 ft.Row(
                     controls=[
                         profile_pic,
@@ -72,13 +70,11 @@ def komentar_card(
                     spacing=12,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
-                # COMMENT CONTENT
                 ft.Text(
                     comment_content,
                     style=TEXT_STYLE["p2"],
                     color=NEUTRALS[900],
                 ),
-                # FOOTER: Date
                 ft.Row(
                     controls=[
                         ft.Text(
@@ -102,33 +98,27 @@ def komentar_detail(
 ):
     """Right section - 37% width for comments"""
     
-    # COMMENT INPUT SECTION
     comment_input_container = ft.Container()
     
     if can_comment:
-        # Create text field reference
         comment_text_field_ref = UniversalInputField(
             placeholder="Tulis komentar...",
             width=None,
             content_padding=ft.padding.symmetric(vertical=10, horizontal=16),
         )
         
-        # Handler for send button
         def handle_send_click(e):
             comment_text = comment_text_field_ref.text_field.value
             if comment_text and comment_text.strip():
                 if on_send_comment:
                     on_send_comment(comment_text.strip())
-                    # Clear the input field after sending
                     tf = comment_text_field_ref.text_field
                     tf.value = ""
                     if getattr(tf, "page", None):
                         tf.update()
                 else:
-                    # Show error if callback not available (shouldn't happen if can_comment is correct)
                     pass
             elif not comment_text or not comment_text.strip():
-                # Empty comment - could show message but usually just ignore
                 pass
         
         send_button = IconButton(
@@ -138,7 +128,6 @@ def komentar_detail(
             on_click=handle_send_click,
         )
         
-        # PROFILE PICTURE FOR INPUT
         profile_pic_input = ft.Container(
             content=(
                 ft.Image(
@@ -174,7 +163,6 @@ def komentar_detail(
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
     
-    # SCROLLABLE COMMENTS LIST
     comments_list = ft.Column(
         expand=True,
         spacing=16,

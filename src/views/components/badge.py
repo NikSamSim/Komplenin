@@ -18,7 +18,6 @@ class Badge(ft.Container):
             horizontal=16
         )
 
-        # Konten
         self.content = ft.Text(
             text.capitalize(),
             size=16,
@@ -28,6 +27,5 @@ class Badge(ft.Container):
             overflow="ellipsis",
         )
 
-        # Non-interactive
         self.on_click = None
         self.disabled = True

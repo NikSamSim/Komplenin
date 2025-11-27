@@ -20,8 +20,6 @@ def DetailLaporanView(
     date="",
     status="",
     image_src="",
-    
-    # STATE REACTION
     support_count=0,
     comment_count=0,
     solution_up_count=0,
@@ -38,8 +36,7 @@ def DetailLaporanView(
     # Comments data
     comments=[],
     current_user_profile_picture="",
-    
-    # CALLBACKS
+
     on_support_click=None,
     on_solution_up_click=None,
     on_solution_down_click=None,
@@ -48,9 +45,6 @@ def DetailLaporanView(
     on_delete_click=None,
     on_status_change=None,
 ):
-    
-    
-    # Determine if user can comment
     can_comment = is_logged_in_user
     
     return ft.Row(
@@ -93,7 +87,6 @@ def DetailLaporanView(
     )
 
 
-# Global dialog instance
 _detail_dialog = None
 
 
@@ -101,16 +94,15 @@ def get_detail_dialog(page):
     """Get or create the detail dialog instance"""
     global _detail_dialog
     if _detail_dialog is None:
-        # Provide a minimal placeholder content so Flet AlertDialog always has something to render.
-        # Real content is injected later by update_detail_dialog_content_full / open_detail_dialog.
+        # Pakai konten placeholder supaya Flet AlertDialog selalu memiliki elemen untuk dirender.
+        # Konten asli diinject sama update_detail_dialog_content_full atau open_detail_dialog.
         _detail_dialog = ft.AlertDialog(
             modal=True,
             content_padding=0,
-            content=ft.Container(),  # non-empty placeholder
+            content=ft.Container(),
             actions=[],
-            bgcolor=ft.Colors.with_opacity(0.5, "black"),  # Semi-transparent black background
+            bgcolor=ft.Colors.with_opacity(0.5, "black"),
         )
-        # Add dialog to page overlay
         if _detail_dialog not in page.overlay:
             page.overlay.append(_detail_dialog)
     return _detail_dialog
@@ -119,23 +111,18 @@ def get_detail_dialog(page):
 def open_detail_dialog(page, report_data, on_detail_click=None):
     """Open a dialog showing the detail view of an issue report"""
     detail_dialog = get_detail_dialog(page)
-    # page.dialog = detail_dialog
-    # detail_dialog.open = True
-    # page.update()
-    
-    # Function to close dialog
+
     def close_dialog():
         detail_dialog.open = False
         page.update()
-    
-    # Close button positioned absolutely in top right
+
     close_button = IconButton(
         icon=ft.Icons.CLOSE_ROUNDED,
         size=20,
         on_click=close_dialog,
     )
     
-    # Work on a copy so we can enrich without mutating caller data
+    # Pakai copy data buat frontendnya
     normalized_report_data = dict(report_data or {})
     if "reporter_id" not in normalized_report_data:
         normalized_report_data["reporter_id"] = normalized_report_data.get("user_id") or normalized_report_data.get("issue_reporter_id")
@@ -156,7 +143,7 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         )
         current_id = data_dict.get("current_user_id")
         is_owner = bool(reporter_id is not None and current_id is not None and str(reporter_id) == str(current_id))
-        print(f"[DetailDialog] reporter_id={reporter_id} current_user_id={current_id} -> is_owner={is_owner}")
+        # print(f"[DetailDialog] reporter_id={reporter_id} current_user_id={current_id} -> is_owner={is_owner}")
         return is_owner
 
     def _reaction_states(data_dict):
@@ -175,7 +162,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             except TypeError:
                 on_detail_click()
 
-    # attempt to load comments if not provided
     issue_id = normalized_report_data.get("id") or normalized_report_data.get("issue_report_id")
     comments_data = normalized_report_data.get("comments")
     if (not comments_data) and issue_id:
@@ -188,7 +174,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
     if comments_data is None:
         comments_data = []
     
-    # Get current session info for authorization checks
     current_user = SessionController.get_user()
     user_role = current_user.get_role() if current_user else None
     is_citizen = user_role in ("citizen", "warga")
@@ -200,12 +185,11 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
     normalized_report_data["is_logged_in_user"] = is_citizen
     normalized_report_data["is_owner"] = _compute_is_owner(normalized_report_data)
     
-    # Function to handle comment submission
     def handle_send_comment(comment_text: str):
         if not issue_id:
             return
         
-        # Check if user can comment (frontend check - only citizens)
+        # Validasi agar hanya warga yang dapat mengirim komentar dari sisi frontend
         if not is_citizen:
             page.snack_bar = ft.SnackBar(
                 content=ft.Text("Hanya warga yang dapat mengirim komentar"),
@@ -218,25 +202,19 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         try:
             resp = IssueReportDetailController.submit_comment(issue_id, comment_text)
             if isinstance(resp, dict) and resp.get("ok"):
-                # Reload full issue report detail to get updated comment count
                 detail_resp = IssueReportDetailController.get_issue_report_detail(issue_id)
                 if isinstance(detail_resp, dict) and detail_resp.get("ok"):
                     full_report = detail_resp.get("issue_report", {})
                     updated_report_data = normalized_report_data.copy()
                     updated_report_data.update(full_report)
-                    
-                    # Reload comments after successful submission
                     comments_resp = IssueReportDetailController.get_comments(issue_id)
                     if isinstance(comments_resp, dict) and comments_resp.get("ok"):
-                        # Update the dialog with new comments
                         new_comments = comments_resp.get("comments", [])
                         updated_report_data["comments"] = new_comments
                         updated_report_data["comment_count"] = len(new_comments)
                         _sync_count_aliases(updated_report_data)
-                        # Recreate the detail view with updated comments
                         update_detail_dialog_content_full(page, updated_report_data)
             else:
-                # Show error message
                 error_msg = resp.get("message", "Gagal mengirim komentar")
                 page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
                 page.snack_bar.open = True
@@ -246,12 +224,10 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             page.snack_bar.open = True
             page.update()
     
-    # Function to handle support vote
     def handle_support_click(e=None):
         if not issue_id:
             return
         
-        # Only citizens can support
         if not is_citizen:
             page.snack_bar = ft.SnackBar(
                 content=ft.Text("Hanya warga yang dapat memberikan dukungan"),
@@ -264,14 +240,11 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         try:
             resp = IssueReportDetailController.toggle_support_vote(issue_id)
             if isinstance(resp, dict) and resp.get("ok"):
-                # Reload full issue report detail to get updated support count
                 detail_resp = IssueReportDetailController.get_issue_report_detail(issue_id)
                 if isinstance(detail_resp, dict) and detail_resp.get("ok"):
                     full_report = detail_resp.get("issue_report", {})
                     updated_report_data = normalized_report_data.copy()
                     updated_report_data.update(full_report)
-                    
-                    # Reload comments
                     comments_resp = IssueReportDetailController.get_comments(issue_id)
                     if isinstance(comments_resp, dict) and comments_resp.get("ok"):
                         updated_report_data["comments"] = comments_resp.get("comments", [])
@@ -279,7 +252,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                     update_detail_dialog_content_full(page, updated_report_data)
                     _notify_parent(updated_report_data)
             else:
-                # Show error message
                 error_msg = resp.get("message", "Gagal memberikan dukungan")
                 page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
                 page.snack_bar.open = True
@@ -320,9 +292,9 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         open_edit_issue_dialog(page, normalized_report_data, on_success=_after_edit)
 
     def handle_delete_issue(e=None):
-        print("[DetailDialog] handle_delete_issue called, issue_id=", issue_id)
+        # print("[DetailDialog] handle_delete_issue called, issue_id=", issue_id)
         if not issue_id:
-            print("[DetailDialog] handle_delete_issue: no issue_id, abort")
+            # print("[DetailDialog] handle_delete_issue: no issue_id, abort")
             return
 
         def _perform_delete():
@@ -344,26 +316,24 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                 page.snack_bar.open = True
                 page.update()
 
-        # Reuse the global detail AlertDialog, but replace its content with the delete popup.
         detail_dialog = get_detail_dialog(page)
-        print(f"[DetailDialog] handle_delete_issue: detail_dialog exists={bool(detail_dialog)}, open={getattr(detail_dialog, 'open', None)}")
+        # print(f"[DetailDialog] handle_delete_issue: detail_dialog exists={bool(detail_dialog)}, open={getattr(detail_dialog, 'open', None)}")
 
         def _on_cancel(e=None):
-            print("[DetailDialog] delete popup: cancel clicked")
+            # print("[DetailDialog] delete popup: cancel clicked")
             detail_dialog.open = False
             page.update()
 
         def _on_confirm(e=None):
-            print("[DetailDialog] delete popup: confirm clicked")
+            # print("[DetailDialog] delete popup: confirm clicked")
             _perform_delete()
-            # _perform_delete will close the dialog when successful.
 
         try:
             popup_content = build_delete_popup_content(_on_cancel, _on_confirm)
             detail_dialog.content = popup_content
             detail_dialog.open = True
             page.update()
-            print("[DetailDialog] handle_delete_issue: delete popup content set on detail_dialog and opened")
+            # print("[DetailDialog] handle_delete_issue: delete popup content set on detail_dialog and opened")
         except Exception as exc:
             print(f"[DetailDialog] handle_delete_issue: exception while building delete popup: {exc}")
             page.snack_bar = ft.SnackBar(content=ft.Text(f"Error menampilkan popup hapus: {exc}"), bgcolor="red")
@@ -387,26 +357,22 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             page.snack_bar = ft.SnackBar(content=ft.Text(f"Error: {str(exc)}"), bgcolor="red")
             page.snack_bar.open = True
             page.update()
-    # Function to handle solution upvote
     def handle_solution_up_click(e=None):
         if not issue_id:
             return
         try:
             resp = IssueReportDetailController.up_vote_solution_vote(issue_id)
             if isinstance(resp, dict) and resp.get("ok"):
-                # Reload issue report data after successful vote
                 updated_report = resp.get("issue_report", {})
                 updated_report_data = normalized_report_data.copy()
                 updated_report_data.update({
                     "solution_up_count": updated_report.get("solution_up_vote_count", 0),
                     "solution_down_count": updated_report.get("solution_down_vote_count", 0),
                 })
-                # Reload full issue report detail to get latest data
                 detail_resp = IssueReportDetailController.get_issue_report_detail(issue_id)
                 if isinstance(detail_resp, dict) and detail_resp.get("ok"):
                     full_report = detail_resp.get("issue_report", {})
                     updated_report_data.update(full_report)
-                    # Reload comments
                     comments_resp = IssueReportDetailController.get_comments(issue_id)
                     if isinstance(comments_resp, dict) and comments_resp.get("ok"):
                         updated_report_data["comments"] = comments_resp.get("comments", [])
@@ -414,7 +380,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                     update_detail_dialog_content_full(page, updated_report_data)
                     _notify_parent(updated_report_data)
             else:
-                # Show error message
                 error_msg = resp.get("message", "Gagal melakukan upvote")
                 page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
                 page.snack_bar.open = True
@@ -424,26 +389,22 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             page.snack_bar.open = True
             page.update()
     
-    # Function to handle solution downvote
     def handle_solution_down_click(e=None):
         if not issue_id:
             return
         try:
             resp = IssueReportDetailController.down_vote_solution_vote(issue_id)
             if isinstance(resp, dict) and resp.get("ok"):
-                # Reload issue report data after successful vote
                 updated_report = resp.get("issue_report", {})
                 updated_report_data = normalized_report_data.copy()
                 updated_report_data.update({
                     "solution_up_count": updated_report.get("solution_up_vote_count", 0),
                     "solution_down_count": updated_report.get("solution_down_vote_count", 0),
                 })
-                # Reload full issue report detail to get latest data
                 detail_resp = IssueReportDetailController.get_issue_report_detail(issue_id)
                 if isinstance(detail_resp, dict) and detail_resp.get("ok"):
                     full_report = detail_resp.get("issue_report", {})
                     updated_report_data.update(full_report)
-                    # Reload comments
                     comments_resp = IssueReportDetailController.get_comments(issue_id)
                     if isinstance(comments_resp, dict) and comments_resp.get("ok"):
                         updated_report_data["comments"] = comments_resp.get("comments", [])
@@ -451,7 +412,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                     update_detail_dialog_content_full(page, updated_report_data)
                     _notify_parent(updated_report_data)
             else:
-                # Show error message
                 error_msg = resp.get("message", "Gagal melakukan downvote")
                 page.snack_bar = ft.SnackBar(content=ft.Text(error_msg), bgcolor="red")
                 page.snack_bar.open = True
@@ -461,13 +421,11 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             page.snack_bar.open = True
             page.update()
     
-    # Function to update dialog content with new comments
     def update_detail_dialog_content(page, report_data, new_comments):
         detail_dialog = get_detail_dialog(page)
         if not detail_dialog or not detail_dialog.open:
             return
         
-        # Update report_data with new comments
         updated_report_data = report_data.copy()
         updated_report_data["comments"] = new_comments
         updated_report_data["comment_count"] = len(new_comments)
@@ -475,13 +433,11 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         
         update_detail_dialog_content_full(page, updated_report_data)
     
-    # Function to update dialog content with full report data
     def update_detail_dialog_content_full(page, updated_report_data):
         detail_dialog = get_detail_dialog(page)
         if not detail_dialog or not detail_dialog.open:
             return
         
-        # Get comments if not already in data
         issue_id = updated_report_data.get("id") or updated_report_data.get("issue_report_id")
         comments_data = updated_report_data.get("comments")
         if (not comments_data) and issue_id:
@@ -496,7 +452,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         updated_report_data["comments"] = comments_data
         updated_report_data["is_owner"] = _compute_is_owner(updated_report_data)
         
-        # Recreate detail content
         detail_content = DetailLaporanView(
             page=page,
             reporter=updated_report_data.get("reporter", ""),
@@ -511,7 +466,7 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             comment_count=updated_report_data.get("comment_count", len(comments_data)),
             solution_up_count=updated_report_data.get("solution_up_count", updated_report_data.get("solution_up_vote_count", 0)),
             solution_down_count=updated_report_data.get("solution_down_count", updated_report_data.get("solution_down_vote_count", 0)),
-            is_logged_in_user=(updated_report_data.get("user_role", "") in ("warga", "citizen")),  # Only citizens can interact
+            is_logged_in_user=(updated_report_data.get("user_role", "") in ("warga", "citizen")),
             is_owner=updated_report_data.get("is_owner", False),
             user_role=updated_report_data.get("user_role", "guest"),
             comments=comments_data,
@@ -526,7 +481,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
             **_reaction_states(updated_report_data),
         )
         
-        # Update dialog content
         dialog_width = min(1400, (page.width * 0.95) if page.width else 1400)
         dialog_height = min(900, (page.height * 0.95) if page.height else 900)
         
@@ -559,7 +513,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         detail_dialog.content = dialog_content_container
         page.update()
     
-    # Detail view content using DetailLaporanView (63/37 split)
     detail_content = DetailLaporanView(
         page=page,
         reporter=normalized_report_data.get("reporter", ""),
@@ -574,7 +527,7 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         comment_count=normalized_report_data.get("comment_count", len(comments_data)),
         solution_up_count=normalized_report_data.get("solution_up_count", normalized_report_data.get("solution_up_vote_count", 0)),
         solution_down_count=normalized_report_data.get("solution_down_count", normalized_report_data.get("solution_down_vote_count", 0)),
-        is_logged_in_user=is_citizen,  # Only citizens are considered "logged in users" for reactions
+        is_logged_in_user=is_citizen,
         is_owner=normalized_report_data.get("is_owner", False),
         user_role=user_role or "guest",
         comments=comments_data,
@@ -589,15 +542,12 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
         **_reaction_states(normalized_report_data),
     )
     
-    # Dialog content container
     dialog_width = min(1400, (page.width * 0.95) if page.width else 1400)
     dialog_height = min(900, (page.height * 0.95) if page.height else 900)
     
-    # Verify detail_content is valid
     if detail_content is None:
         detail_content = ft.Text("Error: Could not load detail content")
     
-    # Create the dialog content container with close button positioned absolutely
     dialog_content_container = ft.Stack(
         width=dialog_width,
         height=dialog_height,
@@ -610,7 +560,6 @@ def open_detail_dialog(page, report_data, on_detail_click=None):
                 clip_behavior=ft.ClipBehavior.HARD_EDGE,
                 content=detail_content,
             ),
-            # Close button positioned in top right
             ft.Container(
                 top=16,
                 right=16,

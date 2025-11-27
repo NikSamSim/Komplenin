@@ -15,7 +15,6 @@ class ActivityHistoryView(ft.Container):
         self.expand = True
         self.current_user = SessionController.get_user()        
     
-        # --- HEADER ---
         self.header = HeaderProfileOnly(
             page=page
         )
@@ -62,7 +61,6 @@ class ActivityHistoryView(ft.Container):
             ]
         )
 
-        # Layout
         self.content = ft.Container(
             expand=True,
             bgcolor="white",
@@ -294,7 +292,6 @@ class ActivityHistoryView(ft.Container):
                         ir = IssueReportController.get_issue_report_detail(com.get_issue_report_id())
                         if ir: report_title = ir.get_title()
                     except: pass
-                    # Get sender name and profile picture from comment object
                     sender_name = com.get_sender_name() or "Pengguna"
                     sender_pp = com.get_sender_profile_picture()
                     self.list_view_comments.controls.append(self._build_comment_card(com, sender_name, sender_pp, report_title))

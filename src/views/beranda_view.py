@@ -15,7 +15,6 @@ class BerandaView(ft.Container):
         self.search = None
         self.sort = None
         self.filter_params = {}
-        # components
         self.header = HeaderWithSearch(
             page=page,
             on_search=self._on_search_change,
@@ -118,12 +117,12 @@ class BerandaView(ft.Container):
                 current_user_profile_picture = current_user.get_image_path() or ""
             
             is_citizen = current_user_role in ("citizen", "warga")
-            print(f"[BerandaView] user_role={current_user_role} user_id={current_user_id}")
+            # print(f"[BerandaView] user_role={current_user_role} user_id={current_user_id}")
             transformed = []
             for r in reports:
                 owner_id = r.get("user_id")
                 is_owner = bool(current_user_id and owner_id and str(owner_id) == str(current_user_id))
-                print(f"[BerandaView] issue_id={r.get('id')} owner_id={owner_id} is_owner={is_owner} status={r.get('latest_status')}")
+                # print(f"[BerandaView] issue_id={r.get('id')} owner_id={owner_id} is_owner={is_owner} status={r.get('latest_status')}")
                 transformed.append({
                     "id": r.get("id"),
                     "reporter": r.get("issue_reporter_name", "").split("_")[0],
@@ -189,7 +188,7 @@ class BerandaView(ft.Container):
                  pass
 
         except Exception as e:
-             print(f"Error loading reports: {e}")
+            #  print(f"Error loading reports: {e}")
              self.list_view.set_reports([], callbacks={})
 
     def _show_error(self, message):

@@ -14,7 +14,6 @@ def detail_laporan(
     status="",
     image_src="",
     
-    # STATE REACTION
     support_count=0,
     comment_count=0,
     solution_up_count=0,
@@ -28,7 +27,6 @@ def detail_laporan(
     is_owner=False,            # true = user pemilik laporan
     user_role="guest",
     
-    # CALLBACKS
     on_support_click=None,
     on_solution_up_click=None,
     on_solution_down_click=None,
@@ -43,7 +41,6 @@ def detail_laporan(
     can_comment = is_logged_in_user
     can_solution_vote = is_logged_in_user and (status.lower() == "solusi telah diimplementasikan")
     
-    # LOCATION COMPONENT
     lokasi = ft.Row(
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         controls=[
@@ -56,7 +53,6 @@ def detail_laporan(
         ]
     )
     
-    # REACTION BUTTONS
     support_button = ReactionItem(
         icon=ft.Icons.ARROW_CIRCLE_UP_ROUNDED,
         count=support_count,
@@ -122,7 +118,6 @@ def detail_laporan(
         else ft.Container()
     )
     
-    # IMAGE COMPONENT
     image_content = None
     if image_src:
         image_content = ft.Image(
@@ -145,7 +140,6 @@ def detail_laporan(
                         ft.Column(
                             spacing=10,
                             controls=[
-                                # TITLE
                                 ft.Text(
                                     title,
                                     style=TEXT_STYLE["t3"],
@@ -153,7 +147,6 @@ def detail_laporan(
                                     max_lines=1,
                                     overflow=ft.TextOverflow.ELLIPSIS,
                                 ),
-                                # REPORTER AND DATE ROW
                                 ft.Row(
                                     spacing=20,
                                     controls=[
@@ -175,11 +168,9 @@ def detail_laporan(
                                         ),
                                     ]
                                 ),
-                                # MAIN CONTENT
                                 ft.Column(
                                     spacing=20,
                                     controls=[
-                                        # IMAGE AND CATEGORY
                                         ft.Column(
                                             spacing=15,
                                             controls=[
@@ -212,7 +203,6 @@ def detail_laporan(
                                                 ),
                                             ]
                                         ),
-                                        # DESCRIPTION AND LOCATION
                                         ft.Column(
                                             spacing=30,
                                             controls=[
@@ -224,7 +214,6 @@ def detail_laporan(
                                                 lokasi,
                                             ]
                                         ),
-                                        # INTERACTIVE BUTTONS
                                         interactive_buttons,
                                     ]
                                 ),
