@@ -29,7 +29,6 @@ class IssueReportCard(ft.Container):
         solution_up_count=0,
         solution_down_count=0,
 
-        # --- LOGIC LOGIN ---
         is_owner=False,
         user_role="warga",
         is_logged_in_user=False,
@@ -37,12 +36,10 @@ class IssueReportCard(ft.Container):
         is_support_active=None,
         is_solution_up_active="",
         is_solution_down_active=None,
-        # callbacks
         on_support=None,
         on_comment=None,
         on_solution_up=None,
         on_solution_down=None,
-        # detail dialog integration
         page=None,
         detail_data=None,
         on_detail_click=None,
@@ -59,11 +56,10 @@ class IssueReportCard(ft.Container):
         can_comment = is_citizen_role
         can_solution_vote = is_citizen_role and status_normalized == "solusi telah diimplementasikan"
         can_edit_delete = bool(reporter_id and current_user_id and str(reporter_id) == str(current_user_id) and status_normalized == "diterima")
-        print(f"[IssueReportCard] issue_id={issue_id} reporter_id={reporter_id} current_user_id={current_user_id} status={status} normalized={status_normalized} -> can_edit_delete={can_edit_delete}")
+        # print(f"[IssueReportCard] issue_id={issue_id} reporter_id={reporter_id} current_user_id={current_user_id} status={status} normalized={status_normalized} -> can_edit_delete={can_edit_delete}")
         can_change_status = user_role == "government" and status_normalized not in ("solusi telah diimplementasikan", "ditutup otomatis", "solusi memuaskan", "solusi tidak memuaskan")
 
 
-        # IMAGE
         image_box = ft.Container(
             width=280,
             height=140,
@@ -80,7 +76,6 @@ class IssueReportCard(ft.Container):
             )
         )
 
-        # detail dialog payload (merge overrides from caller)
         base_detail_payload = {
             "id": issue_id,
             "reporter": reporter,
@@ -140,23 +135,23 @@ class IssueReportCard(ft.Container):
                 except TypeError:
                     on_detail_click()
 
-        def handle_edit_click(e=None):
-            # Mulai dari sini nik
-            if not page or not can_edit_delete:
-                return
+        # def handle_edit_click(e=None):
+        #     # Mulai dari sini nik
+        #     if not page or not can_edit_delete:
+        #         return
 
-            def _after_edit(updated_issue):
-                if isinstance(updated_issue, dict):
-                    base_detail_payload.update(updated_issue)
-                _notify_parent()
+        #     def _after_edit(updated_issue):
+        #         if isinstance(updated_issue, dict):
+        #             base_detail_payload.update(updated_issue)
+        #         _notify_parent()
 
-            try:
-                open_edit_issue_dialog(page, base_detail_payload, on_success=_after_edit)
-            except Exception as exc:
-                if page:
-                    page.snack_bar = ft.SnackBar(content=ft.Text(f"Error membuka form edit: {exc}"), bgcolor="red")
-                    page.snack_bar.open = True
-                    page.update()
+        #     try:
+        #         open_edit_issue_dialog(page, base_detail_payload, on_success=_after_edit)
+        #     except Exception as exc:
+        #         if page:
+        #             page.snack_bar = ft.SnackBar(content=ft.Text(f"Error membuka form edit: {exc}"), bgcolor="red")
+        #             page.snack_bar.open = True
+        #             page.update()
 
         def handle_comment_click(e=None):
             if not page:
@@ -178,7 +173,6 @@ class IssueReportCard(ft.Container):
                 page.snack_bar.open = True
                 page.update()
 
-        # REACTIONS WITH ENABLE/DISABLE LOGIC
         support_button = ReactionItem(
             icon=ft.Icons.ARROW_CIRCLE_UP_ROUNDED,
             count=support_count,
@@ -341,7 +335,6 @@ class IssueReportCard(ft.Container):
         )
 
 
-        # CARD
         self.bgcolor = "white"
         self.margin = ft.margin.only(top=8)
         self.border_radius = RADIUS["lg"]

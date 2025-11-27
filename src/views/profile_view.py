@@ -27,9 +27,8 @@ class ProfileView(ft.Container):
         )
 
         
-        # --- HEADER ---
+        
         self.header = HeaderProfileOnly(page)
-        # Content Layout
         self.content = ft.Column(
             expand=True,
             spacing=SPACING["lg"],

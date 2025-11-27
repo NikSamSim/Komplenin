@@ -14,7 +14,6 @@ class ReactionItem(ft.Row):
     ):
         super().__init__()
 
-        # === Icon Button ===
         self.button = IconButton(
             icon=icon,
             size=20,
@@ -23,21 +22,15 @@ class ReactionItem(ft.Row):
             on_click=self._handle_click(on_click)
         )
 
-        # === Count Text ===
         self.count_text = ft.Text(
             str(count),
             style=TEXT_STYLE["btn_md"],
             color=self._resolve_color(active),
         )
 
-        # === Layout ===
         self.spacing = 6
         self.controls = [self.button, self.count_text]
 
-
-    # -----------------------------
-    # INTERNAL HELPERS
-    # -----------------------------
     def _resolve_color(self, state):
         if state:
             return SECONDARY[900]
@@ -66,7 +59,6 @@ class ReactionItem(ft.Row):
 
     def _handle_click(self, callback):
         def inner(e):
-            # Run callback if any
             if callback:
                 prev_active = self.button.active
                 try:

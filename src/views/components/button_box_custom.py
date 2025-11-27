@@ -21,12 +21,10 @@ class ButtonBox(ft.Container):
         self.padding = ft.padding.symmetric(vertical=10, horizontal=20)
         self.border_radius = radius
 
-        # COLORS
         self.bgcolor = bgcolor
         self.text_color = text_color
         self.border = ft.border.all(1, border_color) if border_color else None
 
-        # CONTENT
         controls = []
 
         if icon_left:
@@ -46,5 +44,4 @@ class ButtonBox(ft.Container):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
-        # CLICK EVENT
         self.on_click = on_click

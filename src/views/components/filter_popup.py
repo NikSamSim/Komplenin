@@ -1,13 +1,7 @@
 import flet as ft
 from theme import *
 
-# Filter popup component (matches the provided UI mockup). This is a self-contained
-# AlertDialog that can be shown from any view by calling `page.dialog = FilterPopup()`
-# then `page.dialog.open = True; page.update()`.
-
 def FilterPopup(on_apply=None, on_clear=None):
-    # Build checkboxes and keep references to collect selections
-    # Status checkboxes
     status_checks = [
         ft.Checkbox(label="Diterima"),
         ft.Checkbox(label="Sedang diverifikasi"),
@@ -19,7 +13,6 @@ def FilterPopup(on_apply=None, on_clear=None):
         ft.Checkbox(label="Solusi tidak memuaskan"),
     ]
 
-    # Category checkboxes
     category_checks = [
         ft.Checkbox(label="Fasilitas Umum"),
         ft.Checkbox(label="Transportasi"),
@@ -29,7 +22,6 @@ def FilterPopup(on_apply=None, on_clear=None):
         ft.Checkbox(label="Lainnya"),
     ]
 
-    # Time checkboxes
     time_checks = [
         ft.Checkbox(label="Hari Ini"),
         ft.Checkbox(label="Minggu ini"),
@@ -37,7 +29,6 @@ def FilterPopup(on_apply=None, on_clear=None):
         ft.Checkbox(label="Tahun Ini"),
     ]
 
-    # Layout rows grouping
     status_cols = ft.Row(spacing=24, controls=[
         ft.Column(spacing=8, controls=status_checks[0:3]),
         ft.Column(spacing=8, controls=status_checks[3:6]),
@@ -71,11 +62,9 @@ def FilterPopup(on_apply=None, on_clear=None):
             try:
                 on_apply(sel)
             except TypeError:
-                # older callers may expect no-arg handler
                 on_apply()
 
     def _on_clear(e):
-        # clear selections
         for c in status_checks + category_checks + time_checks:
             c.value = False
         if on_clear:
@@ -92,7 +81,6 @@ def FilterPopup(on_apply=None, on_clear=None):
         category_cols,
         ft.Text("Waktu Unggah", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
         time_cols,
-        # actions are provided to AlertDialog.actions to ensure consistent rendering
     ])
     return ft.AlertDialog(
         content=ft.Container(

@@ -8,9 +8,6 @@ class ConfirmationPopUp:
     def __init__(self, page):
         self.page = page
 
-    # ============================================================
-    # 1. GENERAL POPUP
-    # ============================================================
     def general_popup(self, title, message, on_confirm):
 
         return ft.Container(
@@ -45,9 +42,6 @@ class ConfirmationPopUp:
         )
 
 
-    # ============================================================
-    # 2. POPUP GAGAL UNGGAH
-    # ============================================================
     def gagal_unggah_popup(self, on_confirm, title="Laporan Gagal Diunggah", message="Maaf, laporan gagal diunggah. Silakan coba lagi."):
         return ft.Container(
             width=420,
@@ -85,9 +79,6 @@ class ConfirmationPopUp:
         )
 
 
-    # ============================================================
-    # 3. POPUP BERHASIL UNGGAH
-    # ============================================================
     def berhasil_unggah_popup(self, on_confirm, title="Laporan Berhasil Diunggah", message="Laporan telah diunggah dan dapat diakses oleh publik"):
         return ft.Container(
             width=420,
@@ -126,9 +117,6 @@ class ConfirmationPopUp:
         )
 
 
-    # ============================================================
-    # 4. POPUP DELETE 
-    # ============================================================
     def delete_popup(self, on_cancel, on_confirm):
         return ft.Container(
             width=420,

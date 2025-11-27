@@ -5,7 +5,6 @@ from controllers.session_controller import SessionController
 
 def Sidebar(selected="beranda", page: object = None):
 
-    # --- ITEM MENU FUNCTION ---
     def menu_item(icon, label, key):
         is_active = (selected == key)
 
@@ -30,7 +29,6 @@ def Sidebar(selected="beranda", page: object = None):
             ),
         )
 
-        # Hover effect
         def on_hover(e):
             if not is_active:
                 item.bgcolor = hover_bg if e.data == "true" else None
@@ -54,7 +52,6 @@ def Sidebar(selected="beranda", page: object = None):
 
     role = SessionController.get_user_role()
 
-    # Default menu (fallback)
     sidebar_menu = []
 
     if role == "government":
