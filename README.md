@@ -18,7 +18,7 @@ Komplenin is a Flet-based application that helps citizens submit, track, and dis
 ## Getting Started
 1. **Clone & setup environment**
    ```bash
-   git clone <repo-url>
+   git clone https://github.com/Irvin-Tandiarrang-Sumual/IF2150-2025-K01-G10-Komplenin
    cd IF2150-2025-K01-G10-Komplenin
    python -m venv .venv
    .venv\Scripts\activate        # Windows
