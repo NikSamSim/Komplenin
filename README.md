@@ -74,14 +74,31 @@ README.md
 - Use `.schema` or open `schema.sql` to see all table definitions.
 - If `database/images/issue_reports` is missing, rerun `seed.py` to rebuild demo assets.
 
+## Database Tables
+- **users**  
+  Stores authenticated actors. Columns: `national_id`, `government_id`, `name`, `password`, `role` (`citizen` / `government`), `image_path`, and `is_registered`.
+
+- **issue_reports**  
+  Core report entity submitted by citizens. Columns: `user_id`, `title`, `description`, `category` (enum of 6 values), `location`, `upload_time`, and `image_path`.
+
+- **issue_report_statuses**  
+  History of status transitions per report. Columns: `issue_report_id`, `update_time`, `status` (e.g., `diterima`, `sedang diverifikasi`, `solusi telah diimplementasikan`, etc.). Each insert represents a timeline entry.
+
+- **comments**  
+  Threaded discussion for each report. Columns: `user_id`, `issue_report_id`, `content`, `upload_time`. `issue_report_id` cascades on delete.
+
+- **support_votes**  
+  Citizens can support an issue once. Columns: `user_id`, `issue_report_id`. Cascades on issue deletion.
+
+- **solution_votes**  
+  Citizens vote on whether the provided solution was helpful. Columns: `user_id`, `issue_report_id`, `vote_type` (`1` = up, `-1` = down).
+
 ## Development Notes
 - Popups/dialogs follow the pattern used in `views/components/popup_confirmation.py` and `issue_report_detail_view.py` (attach to `page.overlay`, then toggle `open`).
 - Styling constants live in `src/theme.py` and are reused across components.
 - Session-aware interactions (support votes, commenting, editing) rely on `SessionController`. Make sure a user is logged in when testing citizen-only flows.
 
-## Troubleshooting
+## Frequent Mistakes
 - **Popup not visible** → Ensure the dialog was appended to `page.overlay` before calling `open = True`.
 - **Image upload fails** → Check file type (`jpg/png`) and size ≤ 10 MB; verify write permissions for `src/database/images/issue_reports`.
 - **Role restrictions** → Seed the DB again or log in with the appropriate role to access protected actions.
-
-Feel free to extend this README with API docs, deployment steps, or contribution guidelines as the project evolves.
