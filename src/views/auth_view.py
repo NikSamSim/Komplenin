@@ -107,7 +107,8 @@ class AuthView(ft.Container):
                             ),
                             ft.Container(
                                 content=content_widget,
-                                alignment=ft.alignment.center_left 
+                                expand=True,
+                                alignment=ft.alignment.center 
                             )
                         ]
                     )
@@ -134,10 +135,10 @@ class AuthView(ft.Container):
                 spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
-                    ft.Icon(ft.Icons.REPLY, color=PRIMARY[500], size=20),
+                    ft.Icon(ft.Icons.REPLY, color=SECONDARY[500], size=20),
                     ft.Text(
                         "Kembali",
-                        color=PRIMARY[500],
+                        color=SECONDARY[500],
                         weight=ft.FontWeight.W_600,
                         size=14
                     )
@@ -155,7 +156,7 @@ class AuthView(ft.Container):
         controls = []
         for step in steps:
             i = step["id"]
-            color = PRIMARY[500] if i <= current else NEUTRALS[300]
+            color = SECONDARY[500] if i <= current else NEUTRALS[300]
             
             step_indicator = ft.Column(
                 spacing=4,

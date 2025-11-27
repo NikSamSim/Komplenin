@@ -1,5 +1,5 @@
 import flet as ft
-from theme import NEUTRALS, PRIMARY, TEXT_STYLE, SHADOWS
+from theme import NEUTRALS, PRIMARY, TEXT_STYLE, SHADOWS, SECONDARY, SPACING
 from controllers.session_controller import SessionController
 
 class ButtonProfile(ft.Container):
@@ -9,6 +9,7 @@ class ButtonProfile(ft.Container):
         self.current_user = SessionController.get_user()
         self.role = SessionController.get_user_role()
         self._setup_ui()
+
 
     def _setup_ui(self):
         if self.current_user:
@@ -41,8 +42,13 @@ class ButtonProfile(ft.Container):
         if self.role == "guest":
             menu_items = [
                 ft.PopupMenuItem(
-                    icon=ft.Icons.LOGIN_ROUNDED,
-                    text="Masuk",
+                    content=ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Icon(ft.Icons.LOGIN_ROUNDED, size=18, color=SECONDARY[500]),
+                            ft.Text("Masuk", color=NEUTRALS[700], size=14),
+                        ],
+                    ),
                     on_click=lambda _: self.page.go("/login")
                 )
             ]
@@ -50,22 +56,35 @@ class ButtonProfile(ft.Container):
             self.content = ft.PopupMenuButton(
                 content=avatar_container,
                 items=menu_items,
+                icon_color = SECONDARY[900],
+                icon_size = 20,
                 tooltip="Masuk ke Akun",
                 menu_position=ft.PopupMenuPosition.UNDER,
                 bgcolor="white",
                 elevation=4,
+                
             )
             return
         menu_items = [
             ft.PopupMenuItem(
-                icon=ft.Icons.PERSON_ROUNDED,
-                text="Profil Saya",
+                content=ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Icon(ft.Icons.PERSON_ROUNDED, size=18, color=SECONDARY[500]),
+                            ft.Text("Profil Saya", color=NEUTRALS[700], size=14),
+                        ],
+                    ),
                 on_click=lambda _: self.page.go("/profile"),
             ),
-            ft.PopupMenuItem(),  # separator
+            
             ft.PopupMenuItem(
-                text="Keluar",
-                icon=ft.Icons.LOGOUT_ROUNDED,
+                content=ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Icon(ft.Icons.LOGOUT_ROUNDED, size=18, color=SECONDARY[500]),
+                            ft.Text("Keluar", color=NEUTRALS[700], size=14),
+                        ],
+                    ),
                 on_click=self._handle_logout,
             ),
         ]

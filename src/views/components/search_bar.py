@@ -51,15 +51,6 @@ def SearchBar(on_search=None, on_sort=None, on_filter=None):
         on_change=(lambda e: on_sort(e.control.value) if on_sort else None),
     )
 
-
-    # FILTER BUTTON
-    filter_btn = IconButton(
-        icon=ft.Icons.TUNE,
-        size=20,
-        on_click=(lambda: on_filter() if on_filter else None),
-    )
-
-
     # DIVIDER VERTICAL
     divider = ft.Container(
         width=1,
@@ -82,9 +73,6 @@ def SearchBar(on_search=None, on_sort=None, on_filter=None):
 
             # SORT
             sort_btn,
-
-            # FILTER
-            filter_btn,
 
             # DIVIDER
             divider,
