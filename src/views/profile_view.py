@@ -4,6 +4,7 @@ from views.components.button_box import ButtonBox
 from controllers.session_controller import SessionController
 from controllers.authentication_controller import AuthenticationController 
 from views.components.header import HeaderProfileOnly
+import os
 
 class ProfileView(ft.Container):
     def __init__(self, page: ft.Page):
@@ -89,12 +90,13 @@ class ProfileView(ft.Container):
             return
         
         path = self.current_user.get_image_path()
-        if path:
+        if path and os.path.exists(path):
             self.profile_avatar.content = ft.Image(
                 src=path,
                 width=80,
                 height=80,
                 fit=ft.ImageFit.COVER,
+                gapless_playback=True
             )
             self.btn_delete_photo.visible = True
         else:
