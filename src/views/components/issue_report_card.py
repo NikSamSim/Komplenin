@@ -140,8 +140,8 @@ class IssueReportCard(ft.Container):
                 except TypeError:
                     on_detail_click()
 
-        def _handle_edit_click(e=None):
-            """Open edit popup directly from card (same as in detail dialog)."""
+        def handle_edit_click(e=None):
+            # Mulai dari sini nik
             if not page or not can_edit_delete:
                 return
 
@@ -158,8 +158,17 @@ class IssueReportCard(ft.Container):
                     page.snack_bar.open = True
                     page.update()
 
-        def _handle_delete_click(e=None):
-            """For now, open detail dialog so user can delete from there (stable path)."""
+        def handle_comment_click(e=None):
+            if not page:
+                return
+            try:
+                open_detail_dialog(page, base_detail_payload, on_detail_click)
+            except Exception as exc:
+                page.snack_bar = ft.SnackBar(content=ft.Text(f"Error membuka detail: {exc}"), bgcolor="red")
+                page.snack_bar.open = True
+                page.update()
+
+        def handle_delete_click(e=None):
             if not page:
                 return
             try:
@@ -183,7 +192,7 @@ class IssueReportCard(ft.Container):
             count=comment_count,
             enable=can_comment,
             active=False,
-            on_click=on_comment,
+            on_click=handle_comment_click,
         )
 
         solution_up = ReactionItem(
@@ -205,8 +214,8 @@ class IssueReportCard(ft.Container):
         edit_delete_button = (
             ft.Row(
                 controls=[
-                    IconButton(icon=ft.Icons.EDIT_ROUNDED, disabled= not can_edit_delete, on_click=_handle_edit_click),
-                    IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, disabled= not can_edit_delete, on_click=_handle_delete_click),
+                    IconButton(icon=ft.Icons.EDIT_ROUNDED, disabled= not can_edit_delete, on_click=handle_edit_click),
+                    IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, disabled= not can_edit_delete, on_click=handle_delete_click),
                 ]
             )
             if can_edit_delete else ft.Container()
@@ -225,8 +234,8 @@ class IssueReportCard(ft.Container):
             fill_color=SECONDARY[500],
             text_color = "white",
             bg_color="white",
-            selected_icon=ft.Icon(ft.Icons.EXPAND_LESS_ROUNDED, color="white", size=20),
-            trailing_icon=ft.Icon(ft.Icons.EXPAND_MORE_ROUNDED, color="white", size=20),
+            selected_icon=ft.Icon(ft.Icons.EDIT_ROUNDED, color="white", size=20),
+            trailing_icon=ft.Icon(ft.Icons.EDIT_ROUNDED, color="white", size=20),
             on_change=handle_status_change
         ) if can_change_status else Badge(status)
 
