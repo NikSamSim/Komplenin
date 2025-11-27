@@ -269,30 +269,44 @@ class AuthenticationController:
             AuthorizationController.require_role("citizen", "government")
 
             user = SessionController.get_user()
-            now = datetime.now()
             if user is None:
                 raise AuthenticationError("User tidak ditemukan")
             
             if not selected_file:
                 raise ValueError("Pastikan Anda melampirkan file")
             
+            current = Path(__file__).resolve()
+            src_root = current.parent.parent
+            profile_pictures_images_dir = src_root / "database" / "images" / "profile_pictures"
+            
+            if not os.path.exists(profile_pictures_images_dir):
+                os.makedirs(profile_pictures_images_dir)
+
+            old_path = user.get_image_path()
+            if old_path and os.path.exists(old_path):
+                try:
+                    os.remove(old_path)
+                except OSError:
+                    pass 
+
+            unique_code = str(uuid.uuid4())[:8] 
+            image_filename = f"{user.get_id()}_{unique_code}.jpg"
+            img_path = profile_pictures_images_dir / image_filename
+
             with Image.open(selected_file) as img:
                 img.load()
                 if img.mode in ("RGBA", "P"):
                     img = img.convert("RGB")
+                
                 resized = img.resize((200, 200))
-                current = Path(__file__).resolve()
-                src_root = current.parent.parent
-                profile_pictures_images_dir = src_root / "database" / "images" / "profile_pictures"
-                if not os.path.exists(profile_pictures_images_dir):
-                    os.makedirs(profile_pictures_images_dir)
-                image_filename = f"{user.get_id()}.jpg"
-                img_path = profile_pictures_images_dir / image_filename
-
+                
                 resized.save(img_path, format="JPEG") 
+
             user.set_image_path(str(img_path))
             UserDao().update(user)
-            return {"ok" : True, "status" : 200, "message" : "Profile Picture Anda Berhasil Diganti"}
+
+            return {"ok" : True, "status" : 200, "message" : "Foto profil berhasil diperbarui"}
+
         except ValueError as e:
             return {"ok" : False, "status": 400, "message" : str(e)}
         except AuthenticationError as e:
