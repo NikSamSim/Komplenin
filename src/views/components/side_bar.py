@@ -42,6 +42,7 @@ def Sidebar(selected="beranda", page: object = None):
         # Mapping rute navigasi
         route_map = {
             "beranda": "/beranda",
+            "dashboard": "/dashboard",
             "laporkan": "/laporkan",
             "riwayat": "/issue_report_list",
         }
@@ -58,7 +59,8 @@ def Sidebar(selected="beranda", page: object = None):
 
     if role == "government":
         sidebar_menu = [
-            menu_item(Icons.DASHBOARD, "Beranda", "beranda"),
+            menu_item(Icons.HOME, "Beranda", "beranda"),
+            menu_item(Icons.DASHBOARD, "Dashboard", "dashboard"),
         ]
 
     elif role in ["citizen", "user"]:
