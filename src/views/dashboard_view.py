@@ -1,6 +1,6 @@
 import flet as ft
 from controllers.dashboard_controller import DashboardController
-from views.components.header import HeaderWithSearch
+from views.components.header import HeaderProfileOnly
 from theme import SPACING, NEUTRALS, BASE, RADIUS, SHADOWS, PADDING, TEXT_STYLE, PRIMARY, SUCCESS, WARNING, ERROR, SECONDARY
 import math
 
@@ -14,7 +14,7 @@ class DashboardView(ft.Container):
         self.bgcolor = NEUTRALS[50]
 
         # Header
-        self.header = HeaderWithSearch(page=page, on_search=None, on_sort=None, on_filter=None)
+        self.header = HeaderProfileOnly(page=page)
 
         # Main content area — scrollable column
         self.controls_area = ft.Column(spacing=SPACING["md"], expand=False)
@@ -226,7 +226,8 @@ class DashboardView(ft.Container):
                 ft.Column([
                     self._laporan_item(
                         r.get("title", "Tidak ada judul")[:30] + "..." if len(r.get("title", "")) > 30 else r.get("title", "Tidak ada judul"), 
-                        r.get("reporter_name", "Unknown")
+                        r.get("reporter_name", "Unknown"),
+                        report_id=r.get("id")
                     )
                     for r in recent_reports[:5]
                 ], spacing=SPACING["sm"], scroll=ft.ScrollMode.AUTO) if recent_reports else ft.Text("Tidak ada laporan terbaru", color=NEUTRALS[400], size=13)
@@ -446,15 +447,28 @@ class DashboardView(ft.Container):
             ft.Text(percentage, size=13, color=NEUTRALS[700], weight="bold")
         ], spacing=SPACING["sm"])
     
-    def _laporan_item(self, title: str, subtitle: str):
-        """Create laporan list item"""
+    def _laporan_item(self, title: str, subtitle: str, report_id: int = None):
+        """Create laporan list item dengan onClick untuk navigate ke detail"""
+        def on_click(e):
+            if report_id:
+                # Navigate ke halaman detail laporan
+                from views.components.issue_report_detail_view import IssueReportDetailView
+                detail_view = IssueReportDetailView(page=self.page, issue_report_id=report_id)
+                self.page.clean()
+                self.page.add(detail_view)
+                self.page.update()
+        
         return ft.Container(
-            padding=ft.padding.symmetric(vertical=PADDING["sm"]),
+            padding=ft.padding.symmetric(vertical=PADDING["sm"], horizontal=PADDING["sm"]),
+            on_click=on_click,
+            ink=True,
+            border_radius=RADIUS["sm"],
             content=ft.Row([
                 ft.Column([
-                    ft.Text(title, size=12, color=NEUTRALS[800], max_lines=1),
+                    ft.Text(title, size=12, color=NEUTRALS[800], max_lines=1, weight="w500"),
                     ft.Text(subtitle, size=10, color=NEUTRALS[500])
                 ], spacing=2, expand=True),
-                ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color=NEUTRALS[400])
-            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
+                # ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color=NEUTRALS[400])
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            data=report_id
         )
