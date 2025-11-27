@@ -165,7 +165,7 @@ class SubmitIssueReportView(ft.Container):
                                     elevation=0,
                                     content=ft.Container(
                                         padding=PADDING["xl"],
-                                        bgcolor=NEUTRALS[100],
+                                        bgcolor=NEUTRALS[50],
                                         border_radius=RADIUS["md"],
                                         content=ft.Column(
                                             spacing=20,
@@ -192,7 +192,7 @@ class SubmitIssueReportView(ft.Container):
                                     elevation=0,
                                     content=ft.Container(
                                         padding=PADDING["xl"],
-                                        bgcolor=NEUTRALS[100],
+                                        bgcolor=NEUTRALS[50],
                                         border_radius=RADIUS["md"],
                                         content=ft.Column(
                                             spacing=16,
