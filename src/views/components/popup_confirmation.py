@@ -1,6 +1,7 @@
+from turtle import heading
 import flet as ft
-from theme import RADIUS, TEXT_STYLE, NEUTRALS, PRIMARY, SECONDARY, ERROR
-from button_box_custom import ButtonBox
+from theme import RADIUS, TEXT_STYLE, NEUTRALS, PRIMARY, SECONDARY, ERROR, SUCCESS
+from .button_box_custom import ButtonBox
 
 
 class ConfirmationPopUp:
@@ -14,6 +15,7 @@ class ConfirmationPopUp:
 
         return ft.Container(
             width=420,
+            height=290,
             padding=24,
             border_radius=RADIUS["lg"],
             bgcolor="white",
@@ -46,9 +48,10 @@ class ConfirmationPopUp:
     # ============================================================
     # 2. POPUP GAGAL UNGGAH
     # ============================================================
-    def gagal_unggah_popup(self, on_confirm):
+    def gagal_unggah_popup(self, on_confirm, title="Laporan Gagal Diunggah", message="Maaf, laporan gagal diunggah. Silakan coba lagi."):
         return ft.Container(
             width=420,
+            height=290,
             padding=24,
             border_radius=RADIUS["lg"],
             bgcolor="white",
@@ -65,8 +68,8 @@ class ConfirmationPopUp:
                         content=ft.Icon(ft.Icons.ERROR_ROUNDED, size=28, color=ERROR[600]),
                     ),
 
-                    ft.Text("Laporan Gagal Diunggah", style=TEXT_STYLE["t4"], color= NEUTRALS[800]),
-                    ft.Text("Maaf, laporan gagal diunggah. Silakan coba lagi.",
+                    ft.Text(title, style=TEXT_STYLE["t4"], color= NEUTRALS[800]),
+                    ft.Text(message,
                             style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
 
                     ft.Row(
@@ -85,9 +88,10 @@ class ConfirmationPopUp:
     # ============================================================
     # 3. POPUP BERHASIL UNGGAH
     # ============================================================
-    def berhasil_unggah_popup(self, on_confirm):
+    def berhasil_unggah_popup(self, on_confirm, title="Laporan Berhasil Diunggah", message="Laporan telah diunggah dan dapat diakses oleh publik"):
         return ft.Container(
             width=420,
+            height=290,
             padding=24,
             border_radius=RADIUS["lg"],
             bgcolor="white",
@@ -104,9 +108,9 @@ class ConfirmationPopUp:
                         content=ft.Icon(ft.Icons.CHECK_CIRCLE_ROUNDED, size=28, color="#16A34A"),
                     ),
 
-                    ft.Text("Laporan Berhasil Diunggah", style=TEXT_STYLE["t4"], color= NEUTRALS[800]),
+                    ft.Text(title, style=TEXT_STYLE["t4"], color= NEUTRALS[800]),
                     ft.Text(
-                        "Laporan telah diunggah dan dapat diakses oleh publik",
+                        message,
                         style=TEXT_STYLE["p2"],
                         color=NEUTRALS[500]
                     ),
@@ -114,7 +118,7 @@ class ConfirmationPopUp:
                     ft.Row(
                         alignment=ft.MainAxisAlignment.END,
                         controls=[
-                            ButtonBox(text="Konfirmasi", on_click=on_confirm)
+                            ButtonBox(text="Konfirmasi", on_click=on_confirm, bgcolor=SUCCESS[500])
                         ],
                     )
                 ]

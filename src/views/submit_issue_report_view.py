@@ -3,6 +3,7 @@ import os
 from theme import SPACING, TEXT_STYLE, NEUTRALS, PRIMARY, RADIUS, PADDING, ERROR, SECONDARY
 from controllers.issue_report_controller import IssueReportController
 from views.components.header import HeaderProfileOnly
+from views.components.popup_confirmation import ConfirmationPopUp
 
 class SubmitIssueReportView(ft.Container):
     MAX_FILE_SIZE_MB = 10
@@ -17,6 +18,12 @@ class SubmitIssueReportView(ft.Container):
         self.selected_file_path = None
         self.selected_file_size = 0
         self.is_submitting = False
+        self.confirmation_popup = ConfirmationPopUp(page)
+        self.popup_dialog = ft.AlertDialog(
+            modal=True,
+            content_padding=0,
+            content=ft.Container(),
+        )
 
         # --- HEADER ---
         self.header = HeaderProfileOnly(page)
@@ -231,6 +238,12 @@ class SubmitIssueReportView(ft.Container):
         except:
             pass
 
+        try:
+            if self.popup_dialog not in self.page.overlay:
+                self.page.overlay.append(self.popup_dialog)
+        except Exception:
+            pass
+
     # --- PLACEHOLDER UPLOAD ---
     def _build_upload_placeholder(self):
         if not self.selected_file_path:
@@ -270,18 +283,18 @@ class SubmitIssueReportView(ft.Container):
             path = getattr(picked, "path", None) or picked.name
             ext = path.split(".")[-1].lower()
             if ext not in self.ALLOWED_EXT:
-                self._show_snack("Format file harus JPG atau PNG", negative=True)
+                self._show_failure_popup("Format file harus JPG atau PNG")
                 return
             size = os.path.getsize(path)
             if size > self.MAX_FILE_SIZE_MB * 1024 * 1024:
-                self._show_snack("Ukuran file tidak boleh lebih dari 10 MB", negative=True)
+                self._show_failure_popup("Ukuran file tidak boleh lebih dari 10 MB")
                 return
             self.selected_file_path = path
             self.selected_file_size = size
             self.upload_inner_content.content = self._build_upload_placeholder()
             self.update()
         except Exception as ex:
-            self._show_snack(f"Gagal memilih file: {ex}", negative=True)
+            self._show_failure_popup(f"Gagal memilih file: {ex}")
 
     # --- REMOVE FILE ---
     def _on_remove_file(self, e=None):
@@ -310,7 +323,7 @@ class SubmitIssueReportView(ft.Container):
             return
         ok, msg = self._validate_form()
         if not ok:
-            self._show_snack(msg, negative=True)
+            self._show_failure_popup(msg, title="Form Tidak Lengkap")
             return
         self.is_submitting = True
         self.submit_btn.disabled = True
@@ -326,7 +339,7 @@ class SubmitIssueReportView(ft.Container):
             )
             if isinstance(res, dict) and res.get("ok"):
                 print("Issue report submitted successfully")
-                self._show_snack("Laporan berhasil dikirim")
+                self._show_success_popup()
                 self.title_input.value = ""
                 self.category_input.value = None
                 self.description_input.value = ""
@@ -334,21 +347,53 @@ class SubmitIssueReportView(ft.Container):
                 self._on_remove_file()
             else:
                 print("Failed to submit issue report:", res)
-                self._show_snack(res.get("message", "Gagal mengirim laporan"), negative=True)
+                self._show_failure_popup(res.get("message", "Gagal mengirim laporan"), title="Laporan Gagal Terkirim")
         except Exception as ex:
             print("Error submitting issue report:", ex)
-            self._show_snack(f"Gagal mengirim laporan: {ex}", negative=True)
+            self._show_failure_popup(f"Gagal mengirim laporan: {ex}", title="Laporan Gagal Terkirim")
         self.is_submitting = False
         self.submit_btn.disabled = False
         self.submit_btn.text = "Kirim"
         self.update()
 
-    # --- SHOW SNACKBAR ---
-    def _show_snack(self, msg, negative=False):
-        bgcolor = ERROR[100] if negative else NEUTRALS[800]
-        self.page.snack_bar = ft.SnackBar(ft.Text(msg), bgcolor=bgcolor)
-        self.page.snack_bar.open = True
+    def _close_dialog(self):
+        dialog = getattr(self, "popup_dialog", None)
+        if dialog and getattr(dialog, "open", False):
+            dialog.open = False
+            self.page.update()
+
+    def _open_dialog(self, content):
+        dialog = getattr(self, "popup_dialog", None)
+        if not dialog:
+            return
+        dialog.content = content
+        dialog.open = True
         self.page.update()
+
+    def _show_success_popup(self, message="Laporan telah diunggah dan dapat diakses oleh publik"):
+        """Show success confirmation popup after successful submit."""
+
+        def _on_confirm(e=None):
+            self._close_dialog()
+
+        content = self.confirmation_popup.berhasil_unggah_popup(
+            _on_confirm,
+            message=message,
+        )
+        self._open_dialog(content)
+
+    def _show_failure_popup(self, message, title="Laporan Gagal Diunggah"):
+        """Display gagal unggah popup variant with custom text."""
+
+        def _on_confirm(e=None):
+            self._close_dialog()
+
+        content = self.confirmation_popup.gagal_unggah_popup(
+            _on_confirm,
+            title=title,
+            message=message,
+        )
+        self._open_dialog(content)
 
     # --- BUILD ---
     def build(self):
