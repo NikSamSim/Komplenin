@@ -17,11 +17,15 @@ class ProfileView(ft.Container):
         self.file_picker = ft.FilePicker(on_result=self.on_file_picked)
         self.page.overlay.append(self.file_picker)
         
-        self.profile_avatar = ft.CircleAvatar(
-            radius=40,
+        self.profile_avatar = ft.Container(
+            width=80,
+            height=80,
+            border_radius=9999,
             bgcolor=PRIMARY[100],
-            content=ft.Icon(ft.Icons.PERSON, color="white"),
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            content=ft.Icon(ft.Icons.PERSON, color="white", size=40),
         )
+
         
         # --- HEADER ---
         self.header = HeaderProfileOnly(page)
@@ -55,12 +59,23 @@ class ProfileView(ft.Container):
                 self.page.snack_bar = ft.SnackBar(ft.Text(f"Gagal: {result['message']}"), bgcolor="red"); self.page.snack_bar.open = True; self.page.update()
     
     def _update_avatar_display(self):
-        if self.current_user:
-            path = self.current_user.get_image_path()
-            if path:
-                self.profile_avatar.foreground_image_src = path; self.profile_avatar.content = None
-            else:
-                self.profile_avatar.foreground_image_src = ""; self.profile_avatar.content = ft.Icon(ft.Icons.PERSON, color="white")
+        if not self.current_user:
+            return
+        path = self.current_user.get_image_path()
+        if path:
+            self.profile_avatar.content = ft.Image(
+                src=path,
+                width=80,
+                height=80,
+                fit=ft.ImageFit.COVER,
+            )
+        else:
+            self.profile_avatar.content = ft.Icon(
+                ft.Icons.PERSON,
+                color="white",
+                size=40
+            )
+
 
     def _build_profile_area(self):
         header = self._build_profile_header()
