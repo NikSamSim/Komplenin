@@ -27,7 +27,7 @@ class SubmitIssueReportView(ft.Container):
             color=NEUTRALS[900],
             border_radius=RADIUS["sm"],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            bgcolor="white",
             border_color=NEUTRALS[300]
         )
         self.title_field = ft.Column(
@@ -46,7 +46,8 @@ class SubmitIssueReportView(ft.Container):
             options=[ft.dropdown.Option(k) for k in IssueReportController.issue_report_category_options()],
             color=NEUTRALS[900],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            fill_color="white",
+            bgcolor="white",
             border_color=NEUTRALS[300],
             border_radius=RADIUS["sm"],
             expand=True
@@ -69,7 +70,7 @@ class SubmitIssueReportView(ft.Container):
             min_lines=6,
             border_radius=RADIUS["sm"],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            bgcolor="white",
             border_color=NEUTRALS[300]
         )
         self.description_field = ft.Column(
@@ -88,7 +89,7 @@ class SubmitIssueReportView(ft.Container):
             color=NEUTRALS[900],
             border_radius=RADIUS["sm"],
             filled=True,
-            bgcolor=NEUTRALS[50],
+            bgcolor="white",
             border_color=NEUTRALS[300]
         )
         self.location_field = ft.Column(
@@ -118,7 +119,7 @@ class SubmitIssueReportView(ft.Container):
                 padding=20,
                 border=ft.border.all(2, NEUTRALS[300]),
                 border_radius=RADIUS["sm"],
-                bgcolor=NEUTRALS[50],
+                bgcolor="white",
                 width=420,
                 height=240
             )
