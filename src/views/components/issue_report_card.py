@@ -60,7 +60,7 @@ class IssueReportCard(ft.Container):
         can_solution_vote = is_citizen_role and status_normalized == "solusi telah diimplementasikan"
         can_edit_delete = bool(reporter_id and current_user_id and str(reporter_id) == str(current_user_id) and status_normalized == "diterima")
         print(f"[IssueReportCard] issue_id={issue_id} reporter_id={reporter_id} current_user_id={current_user_id} status={status} normalized={status_normalized} -> can_edit_delete={can_edit_delete}")
-        can_change_status = user_role == "pemerintah" and status_normalized not in ("solusi telah diimplementasikan", "ditutup otomatis", "solusi memuaskan", "solusi tidak memuaskan")
+        can_change_status = user_role == "government" and status_normalized not in ("solusi telah diimplementasikan", "ditutup otomatis", "solusi memuaskan", "solusi tidak memuaskan")
 
 
         # IMAGE
@@ -222,11 +222,11 @@ class IssueReportCard(ft.Container):
 
         def handle_status_change(e: ft.ControlEvent):
             new_status = e.control.value  
-            IssueReportDetailController.change_issue_report_status(issue_id, new_status)
+            IssueReportDetailController.change_issue_report_status(issue_id, new_status.lower())
 
         status_component = StyledDropdown(
             value=status.capitalize(),
-            options=["diterima", "sedang diverifikasi", "terverifikasi tidak valid", "diteruskan ke dinas terkait", "dalam pengerjaan", "solusi telah diimplementasikan"],
+            options=["Diterima", "Sedang diverifikasi", "Terverifikasi tidak valid", "Diteruskan ke dinas terkait", "Dalam pengerjaan", "Solusi telah diimplementasikan"],
             border_color="transparent",
             width=280,
             radius=50,
