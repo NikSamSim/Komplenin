@@ -1,0 +1,455 @@
+import flet as ft
+from controllers.dashboard_controller import DashboardController
+from views.components.header import HeaderWithSearch
+from theme import SPACING, NEUTRALS, BASE, RADIUS, SHADOWS, PADDING, TEXT_STYLE, PRIMARY, SUCCESS, WARNING, ERROR, SECONDARY
+import math
+
+
+class DashboardView(ft.Container):
+    def __init__(self, page: ft.Page):
+        super().__init__()
+        self.page = page
+        self.expand = True
+        self.padding = 0
+        self.bgcolor = NEUTRALS[50]
+
+        # Header
+        self.header = HeaderWithSearch(page=page, on_search=None, on_sort=None, on_filter=None)
+
+        # Main content area — scrollable column
+        self.controls_area = ft.Column(spacing=SPACING["md"], expand=False)
+        
+        # Wrap in scrollable container
+        scrollable_content = ft.Column(
+            expand=True,
+            scroll=ft.ScrollMode.AUTO,
+            spacing=0,
+            controls=[
+                self.controls_area
+            ]
+        )
+
+        # Build layout
+        self.content = ft.Column(
+            expand=True,
+            spacing=0,
+            controls=[
+                self.header,
+                ft.Container(
+                    expand=True,
+                    bgcolor=NEUTRALS[50],
+                    padding=PADDING["lg"],
+                    content=scrollable_content
+                )
+            ]
+        )
+
+        self.load_dashboard()
+
+    def load_dashboard(self):
+        try:
+            data = DashboardController.get_dashboard_data()
+        except PermissionError as e:
+            self.controls_area.controls = [ft.Text(f"Akses Ditolak: {str(e)}", color=ERROR[500])]
+            try:
+                self.update()
+            except Exception:
+                pass
+            return
+        except Exception as e:
+            print(f"[DASHBOARD ERROR] {e}")
+            import traceback
+            traceback.print_exc()
+            self.controls_area.controls = [ft.Text(f"Gagal memuat data dashboard: {str(e)}", color=ERROR[500])]
+            try:
+                self.update()
+            except Exception as err:
+                print(f"[UPDATE ERROR] {err}")
+            return
+
+        # === TOP STATS CARDS ===
+        status_dist = data.get("status_distribution", [])
+        total_reports = data.get("total_reports", 0)
+        
+        stats_map = {
+            "Diterima": 0,
+            "Sedang Diverifikasi": 0,
+            "Diteruskan ke Dinas": 0,
+            "Dalam Pengerjaan": 0,
+            "Sedang Voting": 0
+        }
+        
+        for s in status_dist:
+            status = s.get("status", "")
+            count = s.get("count", 0)
+            if status in stats_map:
+                stats_map[status] = count
+        
+        stats_row = ft.Row(
+            spacing=SPACING["md"],
+            controls=[],
+            wrap=True,
+            scroll=ft.ScrollMode.AUTO
+        )
+        
+        stat_cards_data = [
+            ("Diterima", stats_map["Diterima"], PRIMARY[500]),
+            ("Sedang Diverifikasi", stats_map["Sedang Diverifikasi"], SECONDARY[500]),
+            ("Diteruskan ke Dinas", stats_map["Diteruskan ke Dinas"], WARNING[500]),
+            ("Dalam Pengerjaan", stats_map["Dalam Pengerjaan"], SUCCESS[500]),
+            ("Sedang Voting", stats_map["Sedang Voting"], ERROR[400]),
+        ]
+        
+        for label, value, color in stat_cards_data:
+            stats_row.controls.append(self._stat_card(label, str(value), color))
+
+        # === CHART SECTION - BAR CHART VERTIKAL (RATA BAWAH) ===
+        months = data.get("monthly_counts", [])
+        max_count = max([m.get("count", 0) for m in months], default=1) or 1
+        month_names = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Des"]
+        
+        # Definisi warna: abu untuk < target, biru untuk >= target
+        target_value = 100
+        
+        month_bars = []
+        for idx, m in enumerate(months):
+            count = m.get("count", 0)
+            month_name = month_names[idx] if idx < len(month_names) else str(idx + 1)
+            bar_height = 150 if max_count == 0 else (count / max_count) * 150
+            
+            # Tentukan warna: abu jika < target, biru jika >= target
+            if count < target_value:
+                color = NEUTRALS[400]
+            else:
+                color = PRIMARY[400]
+            
+            # Column dengan bar di bawah, text di atas
+            bar_col = ft.Column(
+                spacing=4,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Container(
+                        width=40,
+                        height=max(20, bar_height),
+                        bgcolor=color,
+                        border_radius=ft.border_radius.only(top_left=RADIUS["sm"], top_right=RADIUS["sm"]),
+                        alignment=ft.alignment.top_center,
+                        content=ft.Text(str(count), size=11, color=BASE["white"] if count >= target_value else NEUTRALS[800], weight="bold")
+                    ),
+                    ft.Text(month_name, size=11, color=NEUTRALS[600])
+                ]
+            )
+            month_bars.append(bar_col)
+        
+        # Tabs for chart filtering
+        chart_tabs = ft.Row(
+            spacing=SPACING["md"],
+            controls=[
+                ft.Container(
+                    padding=ft.padding.symmetric(horizontal=PADDING["md"], vertical=PADDING["sm"]),
+                    bgcolor=BASE["white"],
+                    border_radius=RADIUS["md"],
+                    content=ft.Text("Total Laporan Masuk", size=13, color=NEUTRALS[800], weight="medium")
+                )
+            ]
+        )
+        
+        # Container untuk chart dengan bar RATA BAWAH
+        chart_container = ft.Container(
+            height=220,
+            padding=PADDING["md"],
+            bgcolor=NEUTRALS[50],
+            border_radius=RADIUS["md"],
+            content=ft.Row(
+                spacing=SPACING["sm"],
+                alignment=ft.MainAxisAlignment.START,
+                vertical_alignment=ft.CrossAxisAlignment.END, 
+                controls=month_bars,
+                scroll=ft.ScrollMode.AUTO
+            )
+        )
+        
+        chart_section = ft.Container(
+            bgcolor=BASE["white"],
+            border_radius=RADIUS["lg"],
+            padding=PADDING["xl"],
+            expand=True,
+            content=ft.Column([
+                chart_tabs,
+                ft.Container(height=SPACING["sm"]),
+                chart_container
+            ], spacing=SPACING["sm"])
+        )
+
+        # === LAPORAN DARURAT & TERBARU ===
+        recent_reports = data.get("recent_reports", [])
+        
+        laporan_darurat = ft.Container(
+            bgcolor=BASE["white"],
+            border_radius=RADIUS["lg"],
+            padding=PADDING["xl"],
+            width=300,
+            content=ft.Column([
+                ft.Text("Laporan Darurat", style=TEXT_STYLE["t5"], color=NEUTRALS[800]),
+                ft.Container(height=SPACING["sm"]),
+                ft.Column([
+                    self._laporan_item(
+                        r.get("title", "Tidak ada judul")[:30] + "..." if len(r.get("title", "")) > 30 else r.get("title", "Tidak ada judul"), 
+                        r.get("reporter_name", "Unknown")
+                    )
+                    for r in recent_reports[:5]
+                ], spacing=SPACING["sm"], scroll=ft.ScrollMode.AUTO) if recent_reports else ft.Text("Tidak ada laporan darurat", color=NEUTRALS[400], size=13)
+            ])
+        )
+        
+        laporan_terbaru = ft.Container(
+            bgcolor=BASE["white"],
+            border_radius=RADIUS["lg"],
+            padding=PADDING["xl"],
+            width=300,
+            content=ft.Column([
+                ft.Text("Laporan Terbaru", style=TEXT_STYLE["t5"], color=NEUTRALS[800]),
+                ft.Container(height=SPACING["sm"]),
+                ft.Column([
+                    self._laporan_item(
+                        r.get("title", "Tidak ada judul")[:30] + "..." if len(r.get("title", "")) > 30 else r.get("title", "Tidak ada judul"), 
+                        r.get("reporter_name", "Unknown")
+                    )
+                    for r in recent_reports[:5]
+                ], spacing=SPACING["sm"], scroll=ft.ScrollMode.AUTO) if recent_reports else ft.Text("Tidak ada laporan terbaru", color=NEUTRALS[400], size=13)
+            ])
+        )
+
+        # ROW: Chart + Laporan Darurat + Laporan Terbaru
+        chart_and_reports_row = ft.Row([
+            chart_section,
+            laporan_darurat,
+            laporan_terbaru
+        ], spacing=SPACING["md"])
+
+        # === KINERJA PEMERINTAH - DONUT CHART PROPER ===
+        kinerja_data = [
+            ("Sedang Berjalan", "52.1%", WARNING[500], 0.521),
+            ("Otomatis Ditutup", "28.8%", NEUTRALS[800], 0.288),
+            ("Memuaskan", "13.9%", SUCCESS[500], 0.139),
+            ("Tidak Memuaskan", "11.2%", ERROR[500], 0.112),
+        ]
+        
+        donut_size = 200
+        donut_thickness = 40
+        
+        # Create proper donut chart dengan 4 warna solid
+        # Menggunakan rotating containers untuk membuat segmen
+        donut_chart = ft.Stack([
+            # Segment 1: Sedang Berjalan (Kuning) - 52.1% = 187°
+            ft.Container(
+                width=donut_size,
+                height=donut_size,
+                border_radius=donut_size / 2,
+                bgcolor=WARNING[500],
+                alignment=ft.alignment.center,
+                content=ft.Container(
+                    width=donut_size - (donut_thickness * 2),
+                    height=donut_size - (donut_thickness * 2),
+                    border_radius=(donut_size - (donut_thickness * 2)) / 2,
+                    bgcolor=BASE["white"]
+                )
+            ),
+            # Overlay untuk membuat segmen (simulate dengan clip)
+            ft.Container(
+                width=donut_size,
+                height=donut_size,
+                border_radius=donut_size / 2,
+                content=ft.Stack([
+                    # Top half - split colors
+                    ft.Container(
+                        width=donut_size,
+                        height=donut_size / 2,
+                        bgcolor=WARNING[500]
+                    ),
+                    # Bottom left - Otomatis Ditutup
+                    ft.Container(
+                        width=donut_size / 2,
+                        height=donut_size / 2,
+                        top=donut_size / 2,
+                        left=0,
+                        bgcolor=NEUTRALS[800]
+                    ),
+                    # Bottom right mixed - Memuaskan + Tidak Memuaskan
+                    ft.Container(
+                        width=donut_size / 2,
+                        height=donut_size / 2,
+                        top=donut_size / 2,
+                        left=donut_size / 2,
+                        content=ft.Column([
+                            ft.Container(height=donut_size / 4, bgcolor=SUCCESS[500]),
+                            ft.Container(height=donut_size / 4, bgcolor=ERROR[500])
+                        ], spacing=0)
+                    )
+                ])
+            ),
+            # Inner white circle
+            ft.Container(
+                width=donut_size,
+                height=donut_size,
+                alignment=ft.alignment.center,
+                content=ft.Container(
+                    width=donut_size - (donut_thickness * 2),
+                    height=donut_size - (donut_thickness * 2),
+                    border_radius=(donut_size - (donut_thickness * 2)) / 2,
+                    bgcolor=BASE["white"]
+                )
+            )
+        ])
+        
+        kinerja_section = ft.Container(
+            bgcolor=BASE["white"],
+            border_radius=RADIUS["lg"],
+            padding=PADDING["xl"],
+            expand=True,
+            height=450,
+            content=ft.Column([
+                ft.Text("Kinerja Pemerintah", style=TEXT_STYLE["t5"], color=NEUTRALS[800]),
+                ft.Container(height=SPACING["md"]),
+                ft.Container(
+                    content=donut_chart,
+                    alignment=ft.alignment.center
+                ),
+                ft.Container(height=SPACING["lg"]),
+                ft.Column([
+                    self._legend_item(label, percentage, color)
+                    for label, percentage, color, _ in kinerja_data
+                ], spacing=SPACING["sm"])
+            ], horizontal_alignment=ft.CrossAxisAlignment.CENTER)
+        )
+
+        # === KATEGORI LAPORAN - BAR CHART DENGAN LABEL SAMPING ===
+        cat_dist = data.get("category_distribution", [])
+        max_cat_count = max([c.get("count", 0) for c in cat_dist], default=1) or 1
+        
+        cat_colors = [PRIMARY[400], PRIMARY[600], SECONDARY[500], SUCCESS[500], WARNING[500], ERROR[500]]
+        
+        cat_bars = []
+        cat_labels = []
+        
+        for idx, c in enumerate(cat_dist):
+            count = c.get("count", 0)
+            category = c.get("category", "Unknown")
+            bar_height = 200 if max_cat_count == 0 else (count / max_cat_count) * 200
+            color = cat_colors[idx % len(cat_colors)]
+            
+            cat_short = category[:10] + ".." if len(category) > 10 else category
+            
+            cat_bars.append(
+                ft.Container(
+                    width=60,
+                    height=max(40, bar_height),
+                    bgcolor=color,
+                    border_radius=ft.border_radius.only(top_left=RADIUS["md"], top_right=RADIUS["md"])
+                )
+            )
+            
+            cat_labels.append(
+                ft.Text(cat_short, size=11, color=NEUTRALS[600], text_align=ft.TextAlign.CENTER, width=60)
+            )
+        
+        # Chart area dengan bar rata bawah
+        cat_chart_area = ft.Container(
+            height=220,
+            content=ft.Row(
+                spacing=SPACING["md"],
+                alignment=ft.MainAxisAlignment.START,
+                vertical_alignment=ft.CrossAxisAlignment.END,  # RATA BAWAH!!!
+                controls=cat_bars,
+                scroll=ft.ScrollMode.AUTO
+            )
+        )
+        
+        # Label row di bawah chart
+        cat_label_row = ft.Row(
+            spacing=SPACING["md"],
+            alignment=ft.MainAxisAlignment.START,
+            controls=cat_labels,
+            scroll=ft.ScrollMode.AUTO
+        )
+        
+        kategori_section = ft.Container(
+            bgcolor=BASE["white"],
+            expand=True,
+            alignment=ft.alignment.center,
+            border_radius=RADIUS["lg"],
+            padding=PADDING["xl"],
+            height=450,
+            content=ft.Column([
+                ft.Text("Kategori Laporan", style=TEXT_STYLE["t5"], color=NEUTRALS[800]),
+                ft.Container(height=SPACING["sm"]),
+                cat_chart_area,
+                ft.Container(height=SPACING["sm"]),
+                cat_label_row
+            ])
+        )
+
+        # === ASSEMBLE ALL ===
+        self.controls_area.controls = [
+            ft.Container(height=4),
+            stats_row,
+            ft.Container(height=4),
+            chart_and_reports_row,
+            ft.Container(height=4),
+            ft.Row([
+                kinerja_section,
+                kategori_section
+            ], spacing=SPACING["sm"]),
+            ft.Container(height=4)
+        ]
+
+        try:
+            self.page.update()
+        except Exception as err:
+            print(f"[PAGE UPDATE ERROR] {err}")
+            try:
+                self.update()
+            except Exception as err2:
+                print(f"[CONTAINER UPDATE ERROR] {err2}")
+
+    def _stat_card(self, label: str, value: str, color: str = PRIMARY[500]):
+        """Create a stat card with icon - FIXED WIDTH"""
+        return ft.Container(
+            width=210,  # FIXED WIDTH untuk semua card
+            height=110,  # FIXED HEIGHT
+            padding=PADDING["lg"],
+            bgcolor=BASE["white"],
+            border_radius=RADIUS["lg"],
+            content=ft.Column([
+                ft.Row([
+                    ft.Container(
+                        content=ft.Text(label, style=TEXT_STYLE["p3"], color=NEUTRALS[600], size=12, max_lines=2),
+                        expand=True
+                    ),
+                    ft.Icon(ft.Icons.TRENDING_UP, size=20, color=color)
+                ]),
+                ft.Text(value, style=TEXT_STYLE["t2"], color=NEUTRALS[900], weight="bold"),
+                ft.Text("-0.03%", style=TEXT_STYLE["p4"], color=NEUTRALS[400])
+            ], spacing=SPACING["sm"])
+        )
+    
+    def _legend_item(self, label: str, percentage: str, color: str):
+        """Create legend item for donut chart"""
+        return ft.Row([
+            ft.Container(width=16, height=16, bgcolor=color, border_radius=2),
+            ft.Text(label, size=13, color=NEUTRALS[700], expand=True),
+            ft.Text(percentage, size=13, color=NEUTRALS[700], weight="bold")
+        ], spacing=SPACING["sm"])
+    
+    def _laporan_item(self, title: str, subtitle: str):
+        """Create laporan list item"""
+        return ft.Container(
+            padding=ft.padding.symmetric(vertical=PADDING["sm"]),
+            content=ft.Row([
+                ft.Column([
+                    ft.Text(title, size=12, color=NEUTRALS[800], max_lines=1),
+                    ft.Text(subtitle, size=10, color=NEUTRALS[500])
+                ], spacing=2, expand=True),
+                ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color=NEUTRALS[400])
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
+        )

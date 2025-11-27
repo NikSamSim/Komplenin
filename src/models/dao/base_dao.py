@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-class BaseDao(Exception):
+class BaseDao:
     def __init__(self):
         current = Path(__file__).resolve()
 

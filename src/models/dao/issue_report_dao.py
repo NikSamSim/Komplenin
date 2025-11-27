@@ -456,6 +456,108 @@ class IssueReportDao(BaseDao):
             return [IssueReport(row) for row in rows]
         except Exception as e:
             raise RuntimeError("[MODEL ERROR] Failed to create IssueReport objects") from e
+
+    # --- Dashboard
+    def get_total_reports(self) -> int:
+        query = 'SELECT COUNT(*) AS cnt FROM "issue_reports"'
+        try:
+            row = self.fetch_one(query)
+            if not row:
+                return 0
+            # sqlite3.Row supports mapping access by key
+            return int(row["cnt"]) if row["cnt"] is not None else 0
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_total_reports failed") from e
+
+    def get_status_distribution(self) -> list[dict]:
+        query = """
+            SELECT ls.status AS status, COUNT(*) AS count
+            FROM (
+                SELECT st1.issue_report_id, st1.status
+                FROM "issue_report_statuses" st1
+                JOIN (
+                    SELECT issue_report_id, MAX(update_time) AS latest_update
+                    FROM "issue_report_statuses"
+                    GROUP BY issue_report_id
+                ) st2
+                ON st1.issue_report_id = st2.issue_report_id
+                AND st1.update_time = st2.latest_update
+            ) ls
+            JOIN "issue_reports" ir ON ir.id = ls.issue_report_id
+            GROUP BY ls.status
+        """
+        try:
+            rows = self.fetch_all(query)
+            return [{"status": r["status"], "count": int(r["count"])} for r in rows] if rows else []
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_status_distribution failed") from e
+
+    def get_category_distribution(self) -> list[dict]:
+        query = """
+            SELECT category, COUNT(*) AS count
+            FROM "issue_reports"
+            GROUP BY category
+            ORDER BY count DESC
+        """
+        try:
+            rows = self.fetch_all(query)
+            return [{"category": r["category"], "count": int(r["count"])} for r in rows] if rows else []
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_category_distribution failed") from e
+
+    def get_monthly_counts(self, year: int) -> list[dict]:
+        query = """
+            SELECT CAST(strftime('%m', upload_time) AS INTEGER) AS month, COUNT(*) AS count
+            FROM "issue_reports"
+            WHERE strftime('%Y', upload_time) = ?
+            GROUP BY month
+            ORDER BY month
+        """
+        try:
+            rows = self.fetch_all(query, (str(year),))
+            result = {r["month"]: int(r["count"]) for r in rows} if rows else {}
+            return [{"month": m, "count": result.get(m, 0)} for m in range(1, 13)]
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_monthly_counts failed") from e
+
+    def get_recent_reports(self, limit: int = 5) -> list[dict]:
+        query = """
+            SELECT
+                ir.id, ir.title, ir.upload_time,
+                u.name AS reporter_name,
+                ls.status AS latest_status
+            FROM "issue_reports" ir
+            LEFT JOIN "users" u ON u.id = ir.user_id
+            LEFT JOIN (
+                SELECT st1.issue_report_id, st1.status
+                FROM "issue_report_statuses" st1
+                JOIN (
+                    SELECT issue_report_id, MAX(update_time) AS latest_update
+                    FROM "issue_report_statuses"
+                    GROUP BY issue_report_id
+                ) st2
+                ON st1.issue_report_id = st2.issue_report_id
+                AND st1.update_time = st2.latest_update
+            ) ls ON ls.issue_report_id = ir.id
+            ORDER BY ir.upload_time DESC
+            LIMIT ?
+        """
+        try:
+            rows = self.fetch_all(query, (limit,))
+            if not rows:
+                return []
+            result = []
+            for r in rows:
+                result.append({
+                    "id": r["id"],
+                    "title": r["title"],
+                    "upload_time": r["upload_time"],
+                    "reporter_name": r["reporter_name"],
+                    "latest_status": r["latest_status"]
+                })
+            return result
+        except Exception as e:
+            raise RuntimeError("[MODEL ERROR] get_recent_reports failed") from e
     
     def __auto_update_status_solusi_telah_diimplementasikan(self):
         """

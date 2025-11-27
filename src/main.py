@@ -6,6 +6,7 @@ from views.beranda_view import BerandaView
 from views.components.side_bar import Sidebar
 from views.submit_issue_report_view import SubmitIssueReportView
 from views.profile_view import ProfileView
+from views.dashboard_view import DashboardView
 
 def main(page: ft.Page):
     page.title = "Komplenin"
@@ -61,6 +62,21 @@ def main(page: ft.Page):
         elif page.route == "/beranda":
             # Sidebar key: 'beranda'
             page.views.append(_app_layout(BerandaView(page), "beranda"))
+        # --- DASHBOARD (government) ---
+        elif page.route == "/dashboard":
+            # Check role before showing dashboard
+            from controllers.session_controller import SessionController
+            user = SessionController.get_user()
+            role = user.get_role() if user else None
+            if role != "government":
+                page.go("/beranda")
+            else:
+                try:
+                    page.views.append(_app_layout(DashboardView(page), "dashboard"))
+                except Exception as e:
+                    print(f"[DASHBOARD ERROR] {e}")
+                    import traceback
+                    traceback.print_exc()
         
         # --- RIWAYAT ---
         elif page.route == "/issue_report_list":
