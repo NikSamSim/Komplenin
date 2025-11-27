@@ -152,7 +152,6 @@ class SubmitIssueReportView(ft.Container):
             padding=0,
             expand=True,
             content=ft.Column(
-                scroll="auto",
                 spacing=SPACING["lg"],
                 expand=True,
                 controls=[
