@@ -101,8 +101,8 @@ def FilterPopup(on_apply=None, on_clear=None):
             content=content
         ),
         actions=[
-            ft.TextButton("Hapus Laporan", on_click=_on_clear, style=ft.ButtonStyle(color=PRIMARY[500])),
-            ft.ElevatedButton("Terapkan", on_click=_on_apply, bgcolor=PRIMARY[500])
+            ft.TextButton("Hapus Laporan", on_click=_on_clear, style=ft.ButtonStyle(color=SECONDARY[500])),
+            ft.ElevatedButton("Terapkan", on_click=_on_apply, bgcolor=SECONDARY[500])
         ],
         modal=True
     )

@@ -33,8 +33,8 @@ class ActivityHistoryView(ft.Container):
         self.tabs = ft.Tabs(
             selected_index=0,
             animation_duration=300,
-            indicator_color=PRIMARY[500],
-            label_color=PRIMARY[600],
+            indicator_color=SECONDARY[500],
+            label_color=SECONDARY[500],
             unselected_label_color=NEUTRALS[400],
             divider_color="transparent",
             on_change=self._on_tab_change,
@@ -65,8 +65,8 @@ class ActivityHistoryView(ft.Container):
         # Layout
         self.content = ft.Container(
             expand=True,
-            bgcolor=NEUTRALS[50],
-            padding=ft.padding.all(SPACING['lg']),
+            bgcolor="white",
+            padding=ft.padding.only(left = SPACING['md']),
             content=ft.Column(
                 expand=True,
                 spacing=SPACING["lg"],
@@ -81,10 +81,9 @@ class ActivityHistoryView(ft.Container):
                     ),
                     ft.Container(
                         expand=True,
-                        bgcolor=BASE["white"],
+                        bgcolor=NEUTRALS[50],
                         border_radius=RADIUS["lg"],
                         padding=PADDING["lg"],
-                        shadow=SHADOWS["elevation_1"],
                         content=self.tabs
                     )
                 ]
@@ -235,17 +234,17 @@ class ActivityHistoryView(ft.Container):
                 controls=[
                     ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
                             ft.Row(spacing=10, controls=[
-                                    ft.CircleAvatar(foreground_image_src="assets/images/default_profile.png", radius=16, bgcolor=PRIMARY[100], content=ft.Icon(ft.Icons.PERSON, size=16, color=PRIMARY[600])),
+                                    ft.CircleAvatar(foreground_image_src="assets/images/default_profile.png", radius=16, bgcolor=PRIMARY[100], content=ft.Icon(ft.Icons.PERSON, size=16, color=SECONDARY[500])),
                                     ft.Text(user_name, style=TEXT_STYLE["t6"], color=NEUTRALS[800])
                             ]),
                             ft.IconButton(icon=ft.Icons.DELETE_OUTLINED, icon_color=ERROR[500], tooltip="Hapus", icon_size=20, on_click=lambda e: self._delete_comment(comment.get_id()))
                     ]),
                     ft.Divider(height=1, color=NEUTRALS[100]),
-                    ft.Text(f"Mengomentari: {report_title}", size=12, color=PRIMARY[600], weight=ft.FontWeight.BOLD),
+                    ft.Text(f"Mengomentari: {report_title}", size=12, color=SECONDARY[500], weight=ft.FontWeight.BOLD),
                     ft.Text(comment.get_content(), style=TEXT_STYLE["p3"], color=NEUTRALS[600]),
                     ft.Row(alignment=ft.MainAxisAlignment.END, controls=[
                             ft.Text(str(comment.get_upload_time())[:16], size=10, color=NEUTRALS[400]),
-                            ft.TextButton("Lihat Detail", style=ft.ButtonStyle(color=PRIMARY[500]), icon=ft.Icons.ARROW_FORWARD, icon_color=PRIMARY[500], on_click=lambda e: self._open_report_dialog(comment.get_issue_report_id()))
+                            ft.TextButton("Lihat Detail", style=ft.ButtonStyle(color=SECONDARY[500]), icon=ft.Icons.ARROW_FORWARD, icon_color=SECONDARY[500], on_click=lambda e: self._open_report_dialog(comment.get_issue_report_id()))
                     ])
                 ]
             )

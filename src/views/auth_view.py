@@ -220,16 +220,16 @@ class AuthView(ft.Container):
                 ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
                 
-                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.nik_field,
                 
-                ft.Text("Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.pass_field,
 
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=ERROR[600], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
+                        ft.TextButton(content=ft.Text("Lupa Kata Sandi?", style=TEXT_STYLE["p3"], color=ERROR[500], weight=ft.FontWeight.W_600), on_click=lambda e: self.change_state("forgot_1"))
                     ]
                 ),
                 
@@ -240,7 +240,7 @@ class AuthView(ft.Container):
                     alignment=ft.MainAxisAlignment.CENTER,
                     controls=[
                         ft.Text("Tidak memiliki akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
-                        ft.TextButton(content=ft.Text("Buat Akun", style=TEXT_STYLE["p3"], color=ERROR[600], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("register_1"))
+                        ft.TextButton(content=ft.Text("Buat Akun", style=TEXT_STYLE["p3"], color=ERROR[500], weight=ft.FontWeight.BOLD), on_click=lambda e: self.change_state("register_1"))
                     ]
                 ),
                 self._build_back_button("landing")
@@ -257,10 +257,10 @@ class AuthView(ft.Container):
                 ft.Text("Masuk", style=TEXT_STYLE["t2"], color=BASE["black"], weight=ft.FontWeight.BOLD),
                 ft.Text("Masuk untuk mengakses akun Komplenin Anda", style=TEXT_STYLE["p2"], color=NEUTRALS[500]),
                 
-                ft.Text("ID Pemerintah*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("ID Pemerintah*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.govt_id_field,
                 
-                ft.Text("Kata Sandi*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]),
+                ft.Text("Kata Sandi*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]),
                 self.pass_field,
 
                 ft.Container(height=10),
@@ -279,24 +279,24 @@ class AuthView(ft.Container):
             self.reg_name = UniversalInputField(placeholder="Nama sesuai KTP", value=self.form_data["name"], filled=True)
             self.reg_nik = UniversalInputField(placeholder="Nomor Induk Kependudukan", value=self.form_data["nik"], filled=True)
             controls_list = [
-                ft.Text("Nama Lengkap*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_name,
-                ft.Text("NIK*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_nik
+                ft.Text("Nama Lengkap*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_name,
+                ft.Text("NIK*", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_nik
             ]
             btn_action = lambda: self.handle_register_step_1()
         elif step == 2:
             self.reg_kk = UniversalInputField(placeholder="Nomor Kartu Keluarga", value=self.form_data["kk"], filled=True)
             self.reg_mother = UniversalInputField(placeholder="Sesuai Kartu Keluarga", value=self.form_data["mother_name"], filled=True)
             controls_list = [
-                ft.Text("Nomor KK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_kk,
-                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_mother
+                ft.Text("Nomor KK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_kk,
+                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_mother
             ]
             btn_action = lambda: self.handle_register_step_2_and_validate() 
         elif step == 3:
             self.reg_pass = UniversalInputField(placeholder="Minimal 8 karakter", password=True, can_reveal_password=True, filled=True)
             self.reg_confirm = UniversalInputField(placeholder="Ulangi kata sandi", password=True, can_reveal_password=True, filled=True)
             controls_list = [
-                ft.Text("Buat Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_pass,
-                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.reg_confirm
+                ft.Text("Buat Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_pass,
+                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.reg_confirm
             ]
             btn_text = "Buat Akun"
             btn_action = lambda: self.handle_register_final()
@@ -315,7 +315,7 @@ class AuthView(ft.Container):
                     controls=[
                         ft.Text("Sudah punya akun?", style=TEXT_STYLE["p3"], color=NEUTRALS[500]),
                         ft.TextButton(
-                            content=ft.Text("Masuk", style=TEXT_STYLE["p3"], color=ERROR[600], weight=ft.FontWeight.BOLD),
+                            content=ft.Text("Masuk", style=TEXT_STYLE["p3"], color=ERROR[500], weight=ft.FontWeight.BOLD),
                             on_click=lambda e: self.change_state("login_citizen")
                         )
                     ]
@@ -335,8 +335,8 @@ class AuthView(ft.Container):
             self.forgot_nik = UniversalInputField(placeholder="Nomor Induk Kependudukan", filled=True)
             self.forgot_mother = UniversalInputField(placeholder="Untuk verifikasi keamanan", filled=True)
             controls_list = [
-                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_nik,
-                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_mother
+                ft.Text("NIK", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_nik,
+                ft.Text("Nama Ibu Kandung", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_mother
             ]
             btn_action = lambda: self.handle_forgot_validate(None)
         elif step == 2:
@@ -345,8 +345,8 @@ class AuthView(ft.Container):
             self.forgot_pass = UniversalInputField(placeholder="Buat sandi baru", password=True, can_reveal_password=True, filled=True)
             self.forgot_confirm = UniversalInputField(placeholder="Ulangi sandi baru", password=True, can_reveal_password=True, filled=True)
             controls_list = [
-                ft.Text("Kata Sandi Baru", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_pass,
-                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"]), self.forgot_confirm
+                ft.Text("Kata Sandi Baru", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_pass,
+                ft.Text("Konfirmasi Kata Sandi", style=TEXT_STYLE["p4"], weight=FONT_WEIGHT["regular"], color=NEUTRALS[300]), self.forgot_confirm
             ]
             btn_action = lambda: self.handle_forgot_final(None)
 

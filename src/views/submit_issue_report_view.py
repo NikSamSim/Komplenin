@@ -1,6 +1,6 @@
 import flet as ft
 import os
-from theme import SPACING, TEXT_STYLE, NEUTRALS, PRIMARY, RADIUS, PADDING, ERROR
+from theme import SPACING, TEXT_STYLE, NEUTRALS, PRIMARY, RADIUS, PADDING, ERROR, SECONDARY
 from controllers.issue_report_controller import IssueReportController
 from views.components.header import HeaderProfileOnly
 
@@ -131,7 +131,7 @@ class SubmitIssueReportView(ft.Container):
             style=ft.ButtonStyle(
                 shape=ft.RoundedRectangleBorder(radius=RADIUS["sm"]),
                 color="#FFFFFF",
-                bgcolor=PRIMARY[500],
+                bgcolor=SECONDARY[500],
                 padding=15
             ),
             on_click=self._on_submit,
@@ -239,7 +239,7 @@ class SubmitIssueReportView(ft.Container):
                 controls=[
                     ft.Icon(ft.Icons.CLOUD_UPLOAD, size=48, color=PRIMARY[400]),
                     ft.Text("Seret file Anda atau", style=TEXT_STYLE["p3"], color=NEUTRALS[700]),
-                    ft.Text("Telusuri", style=TEXT_STYLE["p3"], color=PRIMARY[500]),
+                    ft.Text("Telusuri", style=TEXT_STYLE["p3"], color=SECONDARY[500]),
                     ft.Text("File maksimal 10 MB, hanya JPG/PNG", style=TEXT_STYLE["p4"], color=NEUTRALS[600])
                 ]
             )
