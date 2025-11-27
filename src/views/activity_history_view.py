@@ -206,34 +206,78 @@ class ActivityHistoryView(ft.Container):
         return wrapped
 
     def _load_my_reports(self):
+        self.list_view_my_reports.content.controls.clear()
         try:
             res = ActivityHistoryController.activity_history_by_uploaded_issue_reports_by_current_user()
             data = []
             if res.get("ok"):
                 data = self._transform_data(res.get("issue_reports", []))
-            self.list_view_my_reports.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
+
+            if not data:
+                self.list_view_my_reports.content.controls.append(
+                    ft.Container(alignment=ft.alignment.center, padding=20, content=ft.Text("Belum ada laporan", color=NEUTRALS[400]))
+                )
+            else:
+                self.list_view_my_reports.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
+            
+            try:
+                self.list_view_my_reports.update()
+            except Exception:
+                pass
         except Exception:
-            self.list_view_my_reports.set_reports([], callbacks={})
+            try:
+                self.list_view_my_reports.update()
+            except Exception:
+                pass
 
     def _load_support_votes(self):
+        self.list_view_support.content.controls.clear()
         try:
             res = ActivityHistoryController.activity_history_by_support_voted_issue_reports_by_current_user()
             data = []
             if res.get("ok"):
                 data = self._transform_data(res.get("issue_reports", []))
-            self.list_view_support.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
-        except Exception: 
-            self.list_view_support.set_reports([], callbacks={})
+
+            if not data:
+                self.list_view_support.content.controls.append(
+                    ft.Container(alignment=ft.alignment.center, padding=20, content=ft.Text("Belum ada support yang diberikan", color=NEUTRALS[400]))
+                )
+            else:
+                self.list_view_support.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
+            self.list_view_support.update()
+            try:
+                self.list_view_support.update()
+            except:
+                pass
+        except Exception:
+            try:
+                self.list_view_support.update()
+            except:
+                pass
 
     def _load_solution_votes(self):
+        self.list_view_solution.content.controls.clear()
         try:
             res = ActivityHistoryController.activity_history_by_solution_voted_by_current_user()
             data = []
             if res.get("ok"):
                 data = self._transform_data(res.get("issue_reports", []))
-            self.list_view_solution.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
-        except Exception: 
-            self.list_view_solution.set_reports([], callbacks={})
+
+            if not data:
+                self.list_view_solution.content.controls.append(
+                    ft.Container(alignment=ft.alignment.center, padding=20, content=ft.Text("Belum ada solusi yang di-vote", color=NEUTRALS[400]))
+                )
+            else:
+                self.list_view_solution.set_reports(data, callbacks={}, on_detail_click=self._handle_detail_update)
+            try:
+                self.list_view_solution.update()
+            except:
+                pass
+        except Exception:
+            try:
+                self.list_view_solution.update()
+            except:
+                pass
 
     def _load_comments(self):
         self.list_view_comments.controls.clear()
