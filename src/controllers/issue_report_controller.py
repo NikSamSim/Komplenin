@@ -32,8 +32,7 @@ class IssueReportController:
                 if img.mode in ("RGBA", "P"):
                     img = img.convert("RGB")
 
-                resized = img.resize((200, 200))
-
+                img.thumbnail((1080, 1080), Image.Resampling.LANCZOS)
                 current = Path(__file__).resolve()
 
                 src_root = current.parent.parent
@@ -45,7 +44,7 @@ class IssueReportController:
                 image_filename = f"{uuid.uuid4()}_{now.strftime('%Y%m%d_%H%M%S')}.jpg"
                 img_path = issue_reports_images_dir / image_filename
 
-                resized.save(img_path, format="JPEG")
+                img.save(img_path, format="JPEG", quality=85, optimize=True)
 
             issue_report_dictionary = {
                 "user_id" : user.get_id(),
