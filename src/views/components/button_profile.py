@@ -21,13 +21,26 @@ class ButtonProfile(ft.Container):
             img_src = None
             initial = "?"
 
-        avatar = ft.CircleAvatar(
-            radius=20,
+        avatar = ft.Container(
+            width=40,
+            height=40,
+            border_radius=9999,
             bgcolor=PRIMARY[100],
-            foreground_image_src=img_src if img_src else None,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
             content=(
-                ft.Text(initial, color=PRIMARY[600], weight=ft.FontWeight.BOLD)
-                if not img_src else None
+                ft.Image(
+                    src=img_src,
+                    width=40,
+                    height=40,
+                    fit=ft.ImageFit.COVER,
+                )
+                if img_src else
+                ft.Text(
+                    initial,
+                    size=18,
+                    color=PRIMARY[600],
+                    weight=ft.FontWeight.BOLD,
+                )
             ),
         )
 
