@@ -30,7 +30,7 @@ def StyledDropdown(
 
                     key=opt,
                     content=ft.Text(
-                        value=opt,
+                        value=opt.capitalize(),
                         size=14,
                         color=option_color,          
                         font_family="Poppins",

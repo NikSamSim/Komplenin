@@ -214,7 +214,6 @@ class IssueReportCard(ft.Container):
         edit_delete_button = (
             ft.Row(
                 controls=[
-                    IconButton(icon=ft.Icons.EDIT_ROUNDED, disabled= not can_edit_delete, on_click=handle_edit_click),
                     IconButton(icon=ft.Icons.DELETE_ROUNDED, size=20, disabled= not can_edit_delete, on_click=handle_delete_click),
                 ]
             )
