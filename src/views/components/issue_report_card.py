@@ -225,8 +225,8 @@ class IssueReportCard(ft.Container):
             fill_color=SECONDARY[500],
             text_color = "white",
             bg_color="white",
-            selected_icon=ft.Icon(ft.Icons.EXPAND_LESS_ROUNDED, color="white", size=20),
-            trailing_icon=ft.Icon(ft.Icons.EXPAND_MORE_ROUNDED, color="white", size=20),
+            selected_icon=ft.Icon(ft.Icons.EDIT_ROUNDED, color="white", size=20),
+            trailing_icon=ft.Icon(ft.Icons.EDIT_ROUNDED, color="white", size=20),
             on_change=handle_status_change
         ) if can_change_status else Badge(status)
 
