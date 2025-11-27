@@ -113,13 +113,12 @@ class AuthView(ft.Container):
                     )
                 ),
                 ft.Container(
-                    expand=4,
+                    expand=3,
                     padding=0,
                     content=ft.Image(
-                        src="assets/logo/Auth-image.png",
+                        src="assets/logo/Auth_view.png",
                         fit=ft.ImageFit.COVER,
-                        width=float("inf"),
-                        height=float("inf")
+                        expand=True,
                     )
                 )
             ]
@@ -193,10 +192,10 @@ class AuthView(ft.Container):
             spacing=24,
             scroll=ft.ScrollMode.AUTO,
             controls=[
-                ft.Text("Selamat Datang!", style=TEXT_STYLE["t1"], color=PRIMARY[900]), 
+                ft.Text("Selamat Datang!", style=TEXT_STYLE["t2"], color=PRIMARY[900]), 
                 ft.Text(
                     "Pilih peran Anda untuk mulai berkontribusi dalam mewujudkan lingkungan yang lebih baik.",
-                    style=TEXT_STYLE["p1"], color=NEUTRALS[500], width=450
+                    style=TEXT_STYLE["p2"], color=NEUTRALS[500], width=450
                 ),
                 ft.Column(
                     spacing=16,
