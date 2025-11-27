@@ -40,16 +40,19 @@ Komplenin is a Flet-based application that helps citizens submit, track, and dis
    ```
    Flet will open a desktop window (or browser tab) displaying the Komplenin UI.
 
-4. **Run tests (optional)**
-   ```bash
-   cd src
-   python -m pytest              # if pytest is installed
-   # or
-   python -m unittest test_main.py
-   ```
 
 ## Project Structure
 ```
+doc/
+  citizen/
+    Authentication
+    Beranda
+    Laporkan
+    Profil
+    Riwayat Aktivitas
+  government/
+  guest/
+  landing-page
 src/
   main.py                 # Entry point (Flet app)
   controllers/            # Authentication, issue reports, votes, session, etc.
@@ -102,3 +105,25 @@ README.md
 - **Popup not visible** → Ensure the dialog was appended to `page.overlay` before calling `open = True`.
 - **Image upload fails** → Check file type (`jpg/png`) and size ≤ 10 MB; verify write permissions for `src/database/images/issue_reports`.
 - **Role restrictions** → Seed the DB again or log in with the appropriate role to access protected actions.
+
+## Features
+- **Beranda**
+
+- **Issue Report Detail**
+
+- **User Account Management**
+
+- **Upload Issue Report**
+
+- **Reaction to Issue Report (Support Vote, Comment, Solution Vote)**
+
+- **Dashboard**
+
+- **Issue Report Status Management**
+
+## Contributors
+- **13524049 - Arina Azka**
+- **13524009 - Mikhael Benrael Tampubolon**
+- **13524021 - Natanael I Manurung**
+- **13524029 - Niko Samuel Simanjuntak**
+- **13524030 - Irvin Tandiarrang Sumual**

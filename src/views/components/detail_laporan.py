@@ -114,7 +114,7 @@ def detail_laporan(
                 ),
             ],
         )
-        if is_owner
+        if is_owner and status.lower() == "diterima"
         else ft.Container()
     )
     
