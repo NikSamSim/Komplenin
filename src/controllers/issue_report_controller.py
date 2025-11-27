@@ -120,13 +120,14 @@ class IssueReportController:
 
 
         if not updated_fields:
-            return {"ok": True, "status": 200, "message": "Tidak ada perubahan data"}
+            return issue_report
 
         for key, value in updated_fields.items():
             setter = getattr(issue_report, f"set_{key}")
             setter(value)
         
         dao.update(issue_report)
+        return issue_report
 
     
     def delete_issue_report(issue_report_id : int):

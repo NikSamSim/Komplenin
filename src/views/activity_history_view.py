@@ -162,6 +162,7 @@ class ActivityHistoryView(ft.Container):
             item = r if isinstance(r, dict) else r.to_api_dict()
             transformed.append({
                 "id": item.get("id"),
+                "reporter_id": item.get("user_id"),
                 "reporter": item.get("issue_reporter_name", "").split("_")[0],
                 "title": item.get("title", ""),
                 "category": item.get("category", ""),
@@ -177,6 +178,7 @@ class ActivityHistoryView(ft.Container):
                 "current_user_solution_vote_type": item.get("current_user_solution_vote_type", None),
                 "status": item.get("latest_status", {}).get("status") if isinstance(item.get("latest_status"), dict) else item.get("latest_status", ""),                
                 "is_logged_in_user": True,
+                "is_owner": True,
                 "user_role": current_user_role,
                 "current_user_id": current_user_id,
                 "current_user_profile_picture": current_user_profile_picture,
