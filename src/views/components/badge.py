@@ -20,7 +20,7 @@ class Badge(ft.Container):
 
         # Konten
         self.content = ft.Text(
-            text,
+            text.capitalize(),
             size=16,
             color=NEUTRALS[700],
             weight=FONT_WEIGHT["medium"],

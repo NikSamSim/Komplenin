@@ -225,7 +225,7 @@ class IssueReportCard(ft.Container):
             IssueReportDetailController.change_issue_report_status(issue_id, new_status)
 
         status_component = StyledDropdown(
-            value=status,
+            value=status.capitalize(),
             options=["diterima", "sedang diverifikasi", "terverifikasi tidak valid", "diteruskan ke dinas terkait", "dalam pengerjaan", "solusi telah diimplementasikan"],
             border_color="transparent",
             width=280,
