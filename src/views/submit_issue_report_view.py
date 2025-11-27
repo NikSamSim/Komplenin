@@ -163,8 +163,9 @@ class SubmitIssueReportView(ft.Container):
                         color=NEUTRALS[700]
                     ),
                     ft.Row(
+                        expand=True,  
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        vertical_alignment=ft.CrossAxisAlignment.START,
+                        vertical_alignment=ft.CrossAxisAlignment.STRETCH, 
                         controls=[
                             ft.Container(
                                 expand=True,
@@ -174,8 +175,11 @@ class SubmitIssueReportView(ft.Container):
                                         padding=PADDING["xl"],
                                         bgcolor=NEUTRALS[50],
                                         border_radius=RADIUS["md"],
+                                        expand=True,
                                         content=ft.Column(
                                             spacing=20,
+                                            expand=True, 
+                                            scroll=ft.ScrollMode.AUTO, 
                                             controls=[
                                                 ft.Text("Informasi Umum", style=TEXT_STYLE["t5"], color=NEUTRALS[900]),
                                                 ft.Text(
@@ -193,33 +197,37 @@ class SubmitIssueReportView(ft.Container):
                                 )
                             ),
                             ft.Container(width=30),
-                            ft.Container(
-                                width=460,
-                                content=ft.Card(
-                                    elevation=0,
-                                    content=ft.Container(
-                                        padding=PADDING["xl"],
-                                        bgcolor=NEUTRALS[50],
-                                        border_radius=RADIUS["md"],
-                                        content=ft.Column(
-                                            spacing=16,
-                                            controls=[
-                                                ft.Text("Unggah Media", style=TEXT_STYLE["t5"], color=NEUTRALS[900]),
-                                                ft.Text("Tambahkan bukti laporan Anda di sini", style=TEXT_STYLE["p3"], color=NEUTRALS[700]),
-                                                self.upload_box,
-                                                ft.Text(
-                                                    "Hanya mendukung file .jpg dan .png (maksimal 10 MB)",
-                                                    style=TEXT_STYLE["p4"],
-                                                    color=NEUTRALS[600]
-                                                ),
-                                                ft.Row(
-                                                    alignment=ft.MainAxisAlignment.END,
-                                                    controls=[self.submit_btn]
+                            ft.Column(
+                                controls=[
+                                    ft.Container(
+                                        width=460,
+                                        content=ft.Card(
+                                            elevation=0,
+                                            content=ft.Container(
+                                                padding=PADDING["xl"],
+                                                bgcolor=NEUTRALS[50],
+                                                border_radius=RADIUS["md"],
+                                                content=ft.Column(
+                                                    spacing=16,
+                                                    controls=[
+                                                        ft.Text("Unggah Media", style=TEXT_STYLE["t5"], color=NEUTRALS[900]),
+                                                        ft.Text("Tambahkan bukti laporan Anda di sini", style=TEXT_STYLE["p3"], color=NEUTRALS[700]),
+                                                        self.upload_box,
+                                                        ft.Text(
+                                                            "Hanya mendukung file .jpg dan .png (maksimal 10 MB)",
+                                                            style=TEXT_STYLE["p4"],
+                                                            color=NEUTRALS[600]
+                                                        ),
+                                                        ft.Row(
+                                                            alignment=ft.MainAxisAlignment.END,
+                                                            controls=[self.submit_btn]
+                                                        )
+                                                    ]
                                                 )
-                                            ]
+                                            )
                                         )
                                     )
-                                )
+                                ]
                             )
                         ]
                     )
@@ -372,7 +380,6 @@ class SubmitIssueReportView(ft.Container):
 
     def _show_success_popup(self, message="Laporan telah diunggah dan dapat diakses oleh publik"):
         """Show success confirmation popup after successful submit."""
-
         def _on_confirm(e=None):
             self._close_dialog()
 
@@ -384,7 +391,6 @@ class SubmitIssueReportView(ft.Container):
 
     def _show_failure_popup(self, message, title="Laporan Gagal Diunggah"):
         """Display gagal unggah popup variant with custom text."""
-
         def _on_confirm(e=None):
             self._close_dialog()
 
