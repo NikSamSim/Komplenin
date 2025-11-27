@@ -250,11 +250,15 @@ class AuthenticationController:
             
             with Image.open(selected_file) as img:
                 img.load()
+                if img.mode in ("RGBA", "P"):
+                    img = img.convert("RGB")
                 resized = img.resize((200, 200))
-                profile_pictures_images_dir = Path("../database/images/profile_pictures/")
+                current = Path(__file__).resolve()
+                src_root = current.parent.parent
+                profile_pictures_images_dir = src_root / "database" / "images" / "profile_pictures"
                 if not os.path.exists(profile_pictures_images_dir):
                     os.makedirs(profile_pictures_images_dir)
-                image_filename = f"{uuid.uuid4()}_{now.strftime('%Y%m%d_%H%M%S')}.jpg"
+                image_filename = f"{user.get_id()}.jpg"
                 img_path = profile_pictures_images_dir / image_filename
 
                 resized.save(img_path, format="JPEG") 
