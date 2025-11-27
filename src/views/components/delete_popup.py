@@ -18,6 +18,7 @@ def build_delete_popup_content(on_cancel, on_confirm):
         width=420,
         padding=ft.padding.all(24),
         border_radius=RADIUS["lg"],
+        height=290,
         bgcolor="white",
         content=ft.Column(
             spacing=20,

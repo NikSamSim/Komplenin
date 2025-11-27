@@ -171,6 +171,7 @@ def detail_laporan(
                                             overflow=ft.TextOverflow.ELLIPSIS,
                                         ),
                                         ft.Container(expand=True),
+                                        owner_actions,
                                         ft.Text(
                                             date,
                                             style=TEXT_STYLE["p3"],
@@ -180,7 +181,6 @@ def detail_laporan(
                                         ),
                                     ]
                                 ),
-                                owner_actions,
                                 # MAIN CONTENT
                                 ft.Column(
                                     spacing=20,
