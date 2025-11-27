@@ -122,7 +122,7 @@ def detail_laporan(
     if image_src:
         image_content = ft.Image(
             src=image_src,
-            fit=ft.ImageFit.COVER,
+            fit=ft.ImageFit.CONTAIN,
             expand=True,
         )
     

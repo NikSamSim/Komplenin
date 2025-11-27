@@ -234,6 +234,34 @@ class AuthenticationController:
         except AuthorizationError as e:
             return {"ok" : False, "status" : 403, "message" : str(e)}
         return {"ok" : True, "status" : 200, "user" : user.to_api_dict()}
+    
+    def delete_profile_picture() -> dict:
+        """Menghapus foto profil pengguna saat ini"""
+        try:
+            AuthorizationController.require_role("citizen", "government")
+            user = SessionController.get_user()
+            
+            if not user:
+                raise AuthenticationError("User tidak ditemukan")
+            
+            current_path = user.get_image_path()
+            if current_path and os.path.exists(current_path):
+                try:
+                    os.remove(current_path)
+                except OSError:
+                    pass 
+            
+            user.set_image_path(None)
+            UserDao().update(user)
+            
+            return {"ok": True, "status": 200, "message": "Foto profil berhasil dihapus"}
+            
+        except AuthenticationError as e:
+            return {"ok": False, "status": 401, "message": str(e)}
+        except AuthorizationError as e:
+            return {"ok": False, "status": 403, "message": str(e)}
+        except Exception as e:
+            return {"ok": False, "status": 500, "message": str(e)}
 
     def update_profile_picture(selected_file) -> dict:
         # Memproses pergantian profile picture
